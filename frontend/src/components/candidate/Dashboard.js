@@ -1562,68 +1562,207 @@ function VaultPage({ user }) {
     
     {/* Skills Confirmation Dialog */}
     <Dialog open={skillsDialog} onOpenChange={setSkillsDialog}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-purple-500" />
-            New Skills Discovered!
+            AI Analysis Complete!
           </DialogTitle>
           <DialogDescription>
-            AI found {newSkills.length} new skills in your document. Select which ones to add to your profile:
+            {newSkills.length > 0 
+              ? `AI found ${newSkills.length} new skills. Select which ones to add to your profile:`
+              : 'AI analysis complete. Review the extracted information below:'}
           </DialogDescription>
         </DialogHeader>
         
-        <div className="space-y-3 max-h-[400px] overflow-y-auto py-2">
-          {newSkills.map((skill, idx) => (
-            <div 
-              key={idx}
-              onClick={() => toggleSkillSelection(skill)}
-              className={`p-3 rounded-lg border cursor-pointer transition-all ${
-                selectedSkills.includes(skill)
-                  ? 'bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-950/20 dark:to-pink-950/20 border-purple-300 dark:border-purple-700'
-                  : 'bg-muted/30 border-muted hover:border-muted-foreground/30'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div className={`w-5 h-5 rounded border-2 flex items-center justify-center ${
-                  selectedSkills.includes(skill)
-                    ? 'bg-purple-600 border-purple-600'
-                    : 'border-muted-foreground/30'
-                }`}>
-                  {selectedSkills.includes(skill) && (
-                    <CheckCircle className="h-4 w-4 text-white" />
-                  )}
-                </div>
-                <span className="font-medium">{skill}</span>
+        <div className="space-y-6">
+          {/* Skills Selection */}
+          {newSkills.length > 0 && (
+            <div>
+              <Label className="text-sm font-semibold mb-3 block">New Skills Discovered</Label>
+              <div className="space-y-2 max-h-[200px] overflow-y-auto">
+                {newSkills.map((skill, idx) => (
+                  <div 
+                    key={idx}
+                    onClick={() => toggleSkillSelection(skill)}
+                    className={`p-3 rounded-lg border cursor-pointer transition-all ${
+                      selectedSkills.includes(skill)
+                        ? 'bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-950/20 dark:to-pink-950/20 border-purple-300 dark:border-purple-700'
+                        : 'bg-muted/30 border-muted hover:border-muted-foreground/30'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className={`w-5 h-5 rounded border-2 flex items-center justify-center ${
+                        selectedSkills.includes(skill)
+                          ? 'bg-purple-600 border-purple-600'
+                          : 'border-muted-foreground/30'
+                      }`}>
+                        {selectedSkills.includes(skill) && (
+                          <CheckCircle className="h-4 w-4 text-white" />
+                        )}
+                      </div>
+                      <span className="font-medium">{skill}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-center gap-2 pt-2 text-xs text-muted-foreground">
+                <span>{selectedSkills.length} of {newSkills.length} selected</span>
               </div>
             </div>
-          ))}
+          )}
+
+          {/* Extracted Content Preview */}
+          {parsedData && (
+            <div className="space-y-4 border-t pt-4">
+              <Label className="text-sm font-semibold flex items-center gap-2">
+                <FileText className="h-4 w-4" />
+                Extracted Information from Document
+              </Label>
+
+              {/* Summary */}
+              {parsedData.summary && (
+                <Card className="p-4 bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
+                  <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
+                    <User className="h-4 w-4 text-blue-600" />
+                    Professional Summary
+                  </h4>
+                  <p className="text-sm text-muted-foreground">{parsedData.summary}</p>
+                </Card>
+              )}
+
+              {/* Extracted Text Preview */}
+              {parsedData.extracted_text && (
+                <Card className="p-4 bg-muted/30">
+                  <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
+                    <FileText className="h-4 w-4" />
+                    Document Text Preview
+                  </h4>
+                  <p className="text-xs text-muted-foreground font-mono bg-background p-3 rounded border max-h-[150px] overflow-y-auto">
+                    {parsedData.extracted_text.slice(0, 500)}
+                    {parsedData.extracted_text.length > 500 && '...'}
+                  </p>
+                </Card>
+              )}
+
+              {/* Education */}
+              {parsedData.education && parsedData.education.length > 0 && (
+                <Card className="p-4">
+                  <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
+                    <GraduationCap className="h-4 w-4 text-green-600" />
+                    Education
+                  </h4>
+                  <div className="space-y-2">
+                    {parsedData.education.slice(0, 3).map((edu, idx) => (
+                      <div key={idx} className="text-sm">
+                        <p className="font-medium">{edu.degree || 'Degree'}</p>
+                        <p className="text-xs text-muted-foreground">{edu.institution || 'Institution'} {edu.year && `• ${edu.year}`}</p>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
+
+              {/* Experience */}
+              {parsedData.experience && parsedData.experience.length > 0 && (
+                <Card className="p-4">
+                  <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
+                    <Briefcase className="h-4 w-4 text-orange-600" />
+                    Experience
+                  </h4>
+                  <div className="space-y-3">
+                    {parsedData.experience.slice(0, 2).map((exp, idx) => (
+                      <div key={idx} className="text-sm border-l-2 border-orange-200 pl-3">
+                        <p className="font-medium">{exp.title || 'Position'}</p>
+                        <p className="text-xs text-muted-foreground">{exp.company || 'Company'} {exp.duration && `• ${exp.duration}`}</p>
+                        {exp.description && (
+                          <p className="text-xs text-muted-foreground mt-1">{exp.description.slice(0, 100)}...</p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
+
+              {/* All Skills Found */}
+              {parsedData.skills && parsedData.skills.length > 0 && (
+                <Card className="p-4 bg-purple-50 dark:bg-purple-950/20 border-purple-200 dark:border-purple-800">
+                  <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
+                    <Award className="h-4 w-4 text-purple-600" />
+                    All Skills Found ({parsedData.skills.length})
+                  </h4>
+                  <div className="flex flex-wrap gap-1.5">
+                    {parsedData.skills.map((skill, idx) => (
+                      <span key={idx} className="px-2 py-1 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded text-xs">
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                </Card>
+              )}
+
+              {/* Talent Score */}
+              {parsedData.overall_talent_score && (
+                <Card className="p-4 bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-950/20 dark:to-purple-950/20 border-indigo-200 dark:border-indigo-800">
+                  <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
+                    <Star className="h-4 w-4 text-yellow-500" />
+                    AI Talent Assessment
+                  </h4>
+                  <div className="flex items-center gap-4">
+                    <div className="text-4xl font-bold text-purple-600">{parsedData.overall_talent_score}</div>
+                    <div className="flex-1">
+                      <div className="h-2 bg-background rounded-full overflow-hidden">
+                        <div 
+                          className="h-full bg-gradient-to-r from-purple-600 to-pink-600 rounded-full"
+                          style={{ width: `${parsedData.overall_talent_score}%` }}
+                        />
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1">Overall Talent Score</p>
+                    </div>
+                  </div>
+                </Card>
+              )}
+            </div>
+          )}
         </div>
         
-        <div className="flex items-center gap-2 pt-2 text-xs text-muted-foreground">
-          <span>{selectedSkills.length} of {newSkills.length} selected</span>
-        </div>
+        {newSkills.length > 0 && (
+          <div className="flex gap-3 pt-2">
+            <Button
+              onClick={() => {
+                setSelectedSkills([]);
+                setSkillsDialog(false);
+                setParsedData(null);
+                toast.info('No skills added');
+              }}
+              variant="outline"
+              className="flex-1"
+            >
+              Skip
+            </Button>
+            <Button
+              onClick={handleConfirmSkills}
+              disabled={selectedSkills.length === 0}
+              className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
+            >
+              Add {selectedSkills.length} Skill{selectedSkills.length !== 1 ? 's' : ''}
+            </Button>
+          </div>
+        )}
         
-        <div className="flex gap-3 pt-2">
-          <Button
-            onClick={() => {
-              setSelectedSkills([]);
-              setSkillsDialog(false);
-              toast.info('No skills added');
-            }}
-            variant="outline"
-            className="flex-1"
-          >
-            Skip
-          </Button>
-          <Button
-            onClick={handleConfirmSkills}
-            disabled={selectedSkills.length === 0}
-            className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
-          >
-            Add {selectedSkills.length} Skill{selectedSkills.length !== 1 ? 's' : ''}
-          </Button>
-        </div>
+        {newSkills.length === 0 && (
+          <div className="flex justify-end pt-2">
+            <Button
+              onClick={() => {
+                setSkillsDialog(false);
+                setParsedData(null);
+              }}
+              className="bg-gradient-to-r from-purple-600 to-pink-600"
+            >
+              Close
+            </Button>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
     </>
