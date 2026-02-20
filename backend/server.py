@@ -247,6 +247,22 @@ class JDMatchRequest(BaseModel):
     job_description: str
     min_score: Optional[float] = 0
 
+class SetPasswordRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+class PasswordLoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+class ResetPasswordRequest(BaseModel):
+    email: EmailStr
+    otp: str
+    new_password: str
+
 # ---- Auth ----
 @api_router.post("/auth/register")
 async def register(user: UserRegistration, background_tasks: BackgroundTasks):
