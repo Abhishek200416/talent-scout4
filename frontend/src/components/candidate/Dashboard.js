@@ -8,7 +8,7 @@ import {
   GraduationCap, BookOpen, Home, Eye, Download, Play, X, ChevronRight,
   Sparkles, TrendingUp, AlertCircle, RefreshCw, FileVideo, Plus,
   Hash, Zap, Target, Badge as BadgeIcon, ChevronDown, ChevronUp,
-  Film, Image, FileImage, Mail, Timer, Lock
+  Film, Image, FileImage, Mail, Timer, Lock, Briefcase
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Card } from '../ui/card';
