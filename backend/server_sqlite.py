@@ -56,6 +56,7 @@ import uuid
 import aiohttp
 import pdfplumber
 import io
+import bcrypt
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from typing import List, Optional
