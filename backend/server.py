@@ -429,10 +429,128 @@ async def verify_email_change(data: dict = Body(...)):
 
 @api_router.get("/auth/user/{email}")
 async def get_user(email: str):
-    user = await db.users.find_one({"email": email}, {"_id": 0, "otp": 0, "otp_expiry": 0})
+    user = await db.users.find_one({"email": email}, {"_id": 0, "otp": 0, "otp_expiry": 0, "password_hash": 0})
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     return user
+
+# ---- Password Authentication ----
+@api_router.post("/auth/set-password")
+async def set_password(request: SetPasswordRequest):
+    """Set or update password for a user"""
+    user = await db.users.find_one({"email": request.email})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if len(request.password) < 6:
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters")
+    
+    password_hash = hash_password(request.password)
+    await db.users.update_one(
+        {"email": request.email},
+        {"$set": {"password_hash": password_hash, "password_set_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    return {"message": "Password set successfully"}
+
+@api_router.post("/auth/login-password")
+async def login_with_password(request: PasswordLoginRequest):
+    """Login using password instead of OTP"""
+    user = await db.users.find_one({"email": request.email})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if not user.get("verified"):
+        raise HTTPException(status_code=400, detail="Email not verified. Please use OTP login first.")
+    
+    password_hash = user.get("password_hash")
+    if not password_hash:
+        raise HTTPException(status_code=400, detail="No password set. Please use OTP login or set a password first.")
+    
+    if not verify_password(request.password, password_hash):
+        raise HTTPException(status_code=400, detail="Invalid password")
+    
+    return {
+        "message": "Login successful",
+        "token": "token_" + request.email,
+        "role": user.get('role'),
+        "name": user.get('name'),
+        "email": request.email
+    }
+
+@api_router.post("/auth/forgot-password")
+async def forgot_password(request: ForgotPasswordRequest, background_tasks: BackgroundTasks):
+    """Request OTP for password reset"""
+    user = await db.users.find_one({"email": request.email})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    otp = generate_otp()
+    otp_expiry = datetime.now(timezone.utc) + timedelta(minutes=10)
+    
+    await db.users.update_one(
+        {"email": request.email},
+        {"$set": {
+            "password_reset_otp": otp,
+            "password_reset_otp_expiry": otp_expiry.isoformat(),
+            "last_otp_sent": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    name = user.get("name", "there")
+    background_tasks.add_task(send_email, request.email, "Talent Scout - Password Reset Code",
+        f"""<h2 style="color: #6366f1;">Hello {name}!</h2>
+        <p>You requested to reset your password. Here's your verification code:</p>
+        <div style="background: linear-gradient(135deg, #6366f1, #8b5cf6); padding: 30px; text-align: center; border-radius: 10px; margin: 20px 0;">
+            <h1 style="color: white; font-size: 48px; letter-spacing: 8px; margin: 0;">{otp}</h1>
+        </div>
+        <p style="color: #666;">This code expires in <strong>10 minutes</strong>.</p>
+        <p style="color: #999; font-size: 12px;">If you did not request this, please ignore this email and your password will remain unchanged.</p>""")
+    
+    return {"message": "Password reset OTP sent to email"}
+
+@api_router.post("/auth/reset-password")
+async def reset_password(request: ResetPasswordRequest):
+    """Reset password using OTP"""
+    user = await db.users.find_one({"email": request.email})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    reset_otp = user.get("password_reset_otp")
+    if not reset_otp:
+        raise HTTPException(status_code=400, detail="Please request a password reset first")
+    
+    if reset_otp != request.otp:
+        raise HTTPException(status_code=400, detail="Invalid OTP")
+    
+    otp_expiry = datetime.fromisoformat(user.get("password_reset_otp_expiry", "2000-01-01T00:00:00+00:00"))
+    if datetime.now(timezone.utc) > otp_expiry:
+        raise HTTPException(status_code=400, detail="OTP expired. Please request a new one.")
+    
+    if len(request.new_password) < 6:
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters")
+    
+    password_hash = hash_password(request.new_password)
+    await db.users.update_one(
+        {"email": request.email},
+        {"$set": {
+            "password_hash": password_hash,
+            "password_reset_otp": None,
+            "password_reset_otp_expiry": None,
+            "password_set_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    return {"message": "Password reset successfully"}
+
+@api_router.get("/auth/check-password/{email}")
+async def check_password_set(email: str):
+    """Check if user has a password set"""
+    user = await db.users.find_one({"email": email}, {"_id": 0, "password_hash": 1})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    return {"has_password": bool(user.get("password_hash"))}
 
 # ---- Candidate Profile ----
 @api_router.post("/candidate/profile")
