@@ -257,19 +257,24 @@ function FileViewerOverlay({ file, onClose }) {
               Word documents cannot be previewed directly in the browser.
             </p>
             <p style={{ fontSize: '14px', color: '#888', marginBottom: '32px', lineHeight: '1.6' }}>
-              Please download the file to view it in Microsoft Word or any compatible application,
-              <br />or open it in a new tab to let your browser handle it.
+              Click the download button below to save and open this file on your computer,
+              <br />or use "Open in New Tab" to let your browser try to display it.
             </p>
-            <div style={{ display: 'flex', gap: '16px', justifyContent: 'center' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', alignItems: 'center' }}>
               <a href={file.url} download target="_blank" rel="noopener noreferrer"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', padding: '14px 28px', borderRadius: '12px', background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', color: '#fff', textDecoration: 'none', fontSize: '15px', fontWeight: 600, cursor: 'pointer', boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)' }}>
-                <Download className="h-5 w-5" />Download File
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '12px', padding: '16px 40px', borderRadius: '14px', background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', color: '#fff', textDecoration: 'none', fontSize: '16px', fontWeight: 700, cursor: 'pointer', boxShadow: '0 6px 20px rgba(99, 102, 241, 0.4)', minWidth: '280px', justifyContent: 'center' }}>
+                <Download className="h-6 w-6" />
+                Download Document
               </a>
               <a href={file.url} target="_blank" rel="noopener noreferrer"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', padding: '14px 28px', borderRadius: '12px', border: '2px solid #6366f1', color: '#6366f1', textDecoration: 'none', fontSize: '15px', fontWeight: 600, cursor: 'pointer' }}>
-                <Eye className="h-5 w-5" />Open in New Tab
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', padding: '14px 32px', borderRadius: '12px', border: '2px solid #6366f1', backgroundColor: 'transparent', color: '#6366f1', textDecoration: 'none', fontSize: '15px', fontWeight: 600, cursor: 'pointer', minWidth: '280px', justifyContent: 'center' }}>
+                <Eye className="h-5 w-5" />
+                Open in New Tab
               </a>
             </div>
+            <p style={{ fontSize: '12px', color: '#666', marginTop: '24px', fontStyle: 'italic' }}>
+              💡 Tip: After downloading, open with Microsoft Word, Google Docs, or any compatible application
+            </p>
           </div>
         )}
         
