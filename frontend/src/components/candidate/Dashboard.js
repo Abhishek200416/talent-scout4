@@ -108,6 +108,7 @@ function SkillTagInput({ value, onChange, category }) {
 // ---- Shared File Viewer Overlay ----
 function FileViewerOverlay({ file, onClose }) {
   const [pdfError, setPdfError] = useState(false);
+  const [imageError, setImageError] = useState(false);
   
   useEffect(() => {
     const handleEsc = (e) => { if (e.key === 'Escape') onClose(); };
@@ -150,7 +151,7 @@ function FileViewerOverlay({ file, onClose }) {
         </div>
       </div>
       {/* Content */}
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'auto', background: isPDF ? '#525659' : '#000', padding: '20px' }}>
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'auto', background: isPDF || isDoc ? '#525659' : '#000', padding: '20px' }}>
         {isVideo && (
           <video key={file.url + '_viewer'} controls autoPlay playsInline
             style={{ width: '90%', maxWidth: '1200px', maxHeight: 'calc(100vh - 80px)', objectFit: 'contain', display: 'block', borderRadius: '8px' }}
@@ -160,14 +161,40 @@ function FileViewerOverlay({ file, onClose }) {
             Your browser does not support video playback.
           </video>
         )}
-        {isImage && (
-          <img src={file.url} alt={file.name}
-            style={{ maxWidth: '95%', maxHeight: 'calc(100vh - 80px)', objectFit: 'contain', borderRadius: '8px' }} 
-            data-testid="file-viewer-image"
-            onError={(e) => {
-              console.error('Image failed to load:', file.url);
-              e.target.style.display = 'none';
-            }} />
+        {isImage && !imageError && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', maxWidth: '100%', maxHeight: 'calc(100vh - 80px)' }}>
+            <img 
+              src={file.url} 
+              alt={file.name}
+              style={{ maxWidth: '95%', maxHeight: 'calc(100vh - 80px)', objectFit: 'contain', borderRadius: '8px', display: 'block' }} 
+              data-testid="file-viewer-image"
+              onLoad={() => console.log('Image loaded successfully:', file.url)}
+              onError={(e) => {
+                console.error('Image failed to load:', file.url, e);
+                setImageError(true);
+              }} 
+            />
+          </div>
+        )}
+        {isImage && imageError && (
+          <div style={{ textAlign: 'center', color: '#fff' }}>
+            <FileImage className="h-20 w-20 mx-auto mb-6" style={{ opacity: 0.4 }} />
+            <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '12px' }}>Image cannot be displayed</h3>
+            <p style={{ fontSize: '14px', color: '#aaa', marginBottom: '24px' }}>
+              The image file could not be loaded.
+              <br />Please download it or open in a new tab.
+            </p>
+            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+              <a href={file.url} download target="_blank" rel="noopener noreferrer"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 24px', borderRadius: '10px', background: '#6366f1', color: '#fff', textDecoration: 'none', fontSize: '14px', fontWeight: 500 }}>
+                <Download className="h-5 w-5" />Download
+              </a>
+              <a href={file.url} target="_blank" rel="noopener noreferrer"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 24px', borderRadius: '10px', border: '1px solid #444', color: '#ccc', textDecoration: 'none', fontSize: '14px', fontWeight: 500 }}>
+                <Eye className="h-5 w-5" />Open in Tab
+              </a>
+            </div>
+          </div>
         )}
         {isPDF && (
           <div style={{ width: '100%', maxWidth: '900px', height: 'calc(100vh - 80px)', display: 'flex', flexDirection: 'column', borderRadius: '8px', overflow: 'hidden', background: '#fff' }}>
@@ -187,22 +214,26 @@ function FileViewerOverlay({ file, onClose }) {
           </div>
         )}
         {isDoc && (
-          <div style={{ textAlign: 'center', color: '#fff', maxWidth: '600px' }}>
-            <FileText className="h-20 w-20 mx-auto mb-6" style={{ opacity: 0.6 }} />
-            <h3 style={{ fontSize: '24px', fontWeight: 600, marginBottom: '12px' }}>{file.name}</h3>
-            <p style={{ fontSize: '15px', color: '#aaa', marginBottom: '24px', lineHeight: '1.6' }}>
-              Word documents cannot be displayed directly in the browser. 
-              <br />Please download the file or open it in a new tab.
-            </p>
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
-              <a href={file.url} download target="_blank" rel="noopener noreferrer"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 24px', borderRadius: '10px', background: '#6366f1', color: '#fff', textDecoration: 'none', fontSize: '14px', fontWeight: 500 }}>
-                <Download className="h-5 w-5" />Download File
-              </a>
-              <a href={file.url} target="_blank" rel="noopener noreferrer"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 24px', borderRadius: '10px', border: '1px solid #444', color: '#ccc', textDecoration: 'none', fontSize: '14px', fontWeight: 500 }}>
-                <Eye className="h-5 w-5" />Open in New Tab
-              </a>
+          <div style={{ width: '100%', maxWidth: '900px', height: 'calc(100vh - 80px)', display: 'flex', flexDirection: 'column', borderRadius: '8px', overflow: 'hidden', background: '#fff' }}>
+            <iframe 
+              src={`https://docs.google.com/viewer?url=${encodeURIComponent(file.url)}&embedded=true`}
+              style={{ width: '100%', flex: 1, border: 'none' }}
+              data-testid="file-viewer-doc"
+              title="Document Viewer"
+              onError={() => console.error('Google Docs Viewer failed to load')}
+            />
+            <div style={{ padding: '12px 16px', background: '#f3f4f6', borderTop: '1px solid #e5e7eb', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span style={{ fontSize: '13px', color: '#666' }}>Document displayed via Google Docs Viewer. Having issues?</span>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <a href={file.url} download target="_blank" rel="noopener noreferrer"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 16px', borderRadius: '8px', border: '1px solid #6366f1', color: '#6366f1', textDecoration: 'none', fontSize: '13px', fontWeight: 500 }}>
+                  <Download className="h-4 w-4" />Download
+                </a>
+                <a href={file.url} target="_blank" rel="noopener noreferrer"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 16px', borderRadius: '8px', background: '#6366f1', color: '#fff', textDecoration: 'none', fontSize: '13px', fontWeight: 500 }}>
+                  <Eye className="h-4 w-4" />Open in Tab
+                </a>
+              </div>
             </div>
           </div>
         )}
