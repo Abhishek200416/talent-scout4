@@ -61,6 +61,17 @@ logger = logging.getLogger(__name__)
 def generate_otp():
     return ''.join(random.choices(string.digits, k=6))
 
+def hash_password(password: str) -> str:
+    """Hash a password using bcrypt"""
+    return bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+
+def verify_password(password: str, hashed: str) -> bool:
+    """Verify a password against a hash"""
+    try:
+        return bcrypt.checkpw(password.encode('utf-8'), hashed.encode('utf-8'))
+    except:
+        return False
+
 async def send_email(to_email: str, subject: str, body: str):
     try:
         msg = MIMEMultipart('alternative')
