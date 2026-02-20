@@ -1340,15 +1340,51 @@ function VaultPage({ user }) {
   const handleAIParse = async (item) => {
     // Use the new AI vision endpoint that handles both text and image-based PDFs
     setParsing(true);
-    toast.info('Starting AI analysis... This may take 20-30 seconds for image-based PDFs');
+    toast.info('Starting AI analysis... This may take 20-30 seconds for image-based documents');
     try {
       const res = await api.parseFileWithVision(user.email, item.file_id);
-      toast.success(`AI analysis complete! ${res.data.skills_added || 0} new skills discovered`);
+      const foundSkills = res.data.new_skills || [];
+      
+      if (foundSkills.length > 0) {
+        // Show skills confirmation dialog
+        setNewSkills(foundSkills);
+        setSelectedSkills(foundSkills); // All selected by default
+        setSkillsDialog(true);
+        toast.success(`AI analysis complete! Found ${foundSkills.length} new skills`);
+      } else {
+        toast.success('AI analysis complete! No new skills found (all skills already in your profile)');
+      }
+      
       fetchItems();
     } catch (err) {
       toast.error(err.response?.data?.detail || 'AI parsing failed');
     } finally {
       setParsing(false);
+    }
+  };
+
+  const handleConfirmSkills = async () => {
+    if (selectedSkills.length === 0) {
+      setSkillsDialog(false);
+      toast.info('No skills added to profile');
+      return;
+    }
+    
+    try {
+      const res = await api.confirmSkills(user.email, selectedSkills);
+      toast.success(res.data.message);
+      setSkillsDialog(false);
+      fetchProfile(); // Refresh profile to show new skills
+    } catch (err) {
+      toast.error('Failed to add skills');
+    }
+  };
+
+  const toggleSkillSelection = (skill) => {
+    if (selectedSkills.includes(skill)) {
+      setSelectedSkills(selectedSkills.filter(s => s !== skill));
+    } else {
+      setSelectedSkills([...selectedSkills, skill]);
     }
   };
 
