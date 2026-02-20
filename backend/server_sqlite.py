@@ -93,8 +93,6 @@ SMTP_HOST = os.environ.get('SMTP_HOST', 'smtpout.secureserver.net')
 SMTP_PORT = int(os.environ.get('SMTP_PORT', '465'))
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY')
 ALCHEMY_API_KEY = os.environ.get('ALCHEMY_API_KEY', 'K0bb9KxS9H4lzLL1Lshqa')
-RAZORPAY_KEY_ID = os.environ.get('RAZORPAY_KEY_ID')
-RAZORPAY_KEY_SECRET = os.environ.get('RAZORPAY_KEY_SECRET')
 
 AI_KEY = GEMINI_API_KEY
 
