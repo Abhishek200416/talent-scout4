@@ -1359,6 +1359,7 @@ function VaultPage({ user }) {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [transcribing, setTranscribing] = useState({});
   const [parsing, setParsing] = useState(false);
+  const [parsingItemId, setParsingItemId] = useState(null);
   const [skillsDialog, setSkillsDialog] = useState(false);
   const [newSkills, setNewSkills] = useState([]);
   const [selectedSkills, setSelectedSkills] = useState([]);
