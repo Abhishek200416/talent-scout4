@@ -20,6 +20,7 @@ import base64
 import pdfplumber
 import io
 import aiohttp
+import bcrypt
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from typing import List, Optional, Dict, Any
