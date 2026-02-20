@@ -118,15 +118,21 @@ function FileViewerOverlay({ file, onClose }) {
 
   if (!file) return null;
 
+  // Detect file type more accurately
+  const isVideo = file.mime_type?.startsWith('video/') || /\.(mp4|webm|mov|avi|mkv)$/i.test(file.name);
+  const isImage = file.mime_type?.startsWith('image/') || /\.(png|jpg|jpeg|gif|webp|bmp|svg)$/i.test(file.name);
+  const isPDF = file.mime_type === 'application/pdf' || file.name?.endsWith('.pdf');
+  const isDoc = file.mime_type?.includes('word') || /\.(doc|docx)$/i.test(file.name);
+
   const overlay = (
     <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', zIndex: 99999, background: '#000', display: 'flex', flexDirection: 'column' }}
       onClick={(e) => e.stopPropagation()}>
       {/* Toolbar */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', background: '#111', borderBottom: '1px solid #333', flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          {file.isVideo ? <Film className="h-5 w-5 text-red-400" /> : file.isImage ? <FileImage className="h-5 w-5 text-blue-400" /> : <FileText className="h-5 w-5 text-amber-400" />}
+          {isVideo ? <Film className="h-5 w-5 text-red-400" /> : isImage ? <FileImage className="h-5 w-5 text-blue-400" /> : isDoc ? <FileText className="h-5 w-5 text-green-400" /> : <FileText className="h-5 w-5 text-amber-400" />}
           <span style={{ color: '#fff', fontWeight: 600, fontSize: '15px' }}>{file.name}</span>
-          <span style={{ color: '#888', fontSize: '13px' }}>{file.isVideo ? 'Video' : file.isImage ? 'Image' : 'PDF Document'}</span>
+          <span style={{ color: '#888', fontSize: '13px' }}>{isVideo ? 'Video' : isImage ? 'Image' : isDoc ? 'Word Document' : isPDF ? 'PDF Document' : 'Document'}</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <a href={file.url} download target="_blank" rel="noopener noreferrer" data-testid="file-viewer-download"
@@ -144,8 +150,8 @@ function FileViewerOverlay({ file, onClose }) {
         </div>
       </div>
       {/* Content */}
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'auto', background: file.isPDF ? '#525659' : '#000', padding: '20px' }}>
-        {file.isVideo && (
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'auto', background: isPDF ? '#525659' : '#000', padding: '20px' }}>
+        {isVideo && (
           <video key={file.url + '_viewer'} controls autoPlay playsInline
             style={{ width: '90%', maxWidth: '1200px', maxHeight: 'calc(100vh - 80px)', objectFit: 'contain', display: 'block', borderRadius: '8px' }}
             data-testid="file-viewer-video">
@@ -154,18 +160,19 @@ function FileViewerOverlay({ file, onClose }) {
             Your browser does not support video playback.
           </video>
         )}
-        {file.isImage && (
+        {isImage && (
           <img src={file.url} alt={file.name}
-            style={{ maxWidth: '95%', maxHeight: 'calc(100vh - 80px)', objectFit: 'contain', borderRadius: '8px' }} />
+            style={{ maxWidth: '95%', maxHeight: 'calc(100vh - 80px)', objectFit: 'contain', borderRadius: '8px' }} 
+            data-testid="file-viewer-image" />
         )}
-        {file.isPDF && (
+        {isPDF && (
           <div style={{ width: '100%', maxWidth: '900px', height: 'calc(100vh - 80px)', display: 'flex', flexDirection: 'column', borderRadius: '8px', overflow: 'hidden', background: '#fff' }}>
-            <object data={file.url} type="application/pdf"
-              style={{ width: '100%', flex: 1, display: 'block', border: 'none' }}
-              data-testid="file-viewer-pdf">
-              <embed src={file.url} type="application/pdf"
-                style={{ width: '100%', height: '100%' }} />
-            </object>
+            <iframe 
+              src={file.url} 
+              style={{ width: '100%', flex: 1, border: 'none' }}
+              data-testid="file-viewer-pdf"
+              title="PDF Viewer"
+            />
             <div style={{ padding: '12px 16px', background: '#f3f4f6', borderTop: '1px solid #e5e7eb', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span style={{ fontSize: '13px', color: '#666' }}>If the PDF doesn't display, use the button below:</span>
               <a href={file.url} target="_blank" rel="noopener noreferrer"
@@ -175,22 +182,41 @@ function FileViewerOverlay({ file, onClose }) {
             </div>
           </div>
         )}
-        {file.isPDF && false && pdfError && (
-          <div style={{ textAlign: 'center', color: '#fff', padding: '40px' }}>
-            <FileText className="h-16 w-16 mx-auto mb-4" style={{ opacity: 0.4 }} />
-            <p style={{ fontSize: '16px', marginBottom: '16px' }}>PDF cannot be displayed inline</p>
-            <a href={file.url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 24px', borderRadius: '10px', background: '#6366f1', color: '#fff', textDecoration: 'none', fontSize: '14px', fontWeight: 500 }}>
-              <Eye className="h-4 w-4" />Open PDF in New Tab
-            </a>
+        {isDoc && (
+          <div style={{ textAlign: 'center', color: '#fff', maxWidth: '600px' }}>
+            <FileText className="h-20 w-20 mx-auto mb-6" style={{ opacity: 0.6 }} />
+            <h3 style={{ fontSize: '24px', fontWeight: 600, marginBottom: '12px' }}>{file.name}</h3>
+            <p style={{ fontSize: '15px', color: '#aaa', marginBottom: '24px', lineHeight: '1.6' }}>
+              Word documents cannot be displayed directly in the browser. 
+              <br />Please download the file or open it in a new tab.
+            </p>
+            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+              <a href={file.url} download target="_blank" rel="noopener noreferrer"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 24px', borderRadius: '10px', background: '#6366f1', color: '#fff', textDecoration: 'none', fontSize: '14px', fontWeight: 500 }}>
+                <Download className="h-5 w-5" />Download File
+              </a>
+              <a href={file.url} target="_blank" rel="noopener noreferrer"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 24px', borderRadius: '10px', border: '1px solid #444', color: '#ccc', textDecoration: 'none', fontSize: '14px', fontWeight: 500 }}>
+                <Eye className="h-5 w-5" />Open in New Tab
+              </a>
+            </div>
           </div>
         )}
-        {!file.isVideo && !file.isImage && !file.isPDF && (
+        {!isVideo && !isImage && !isPDF && !isDoc && (
           <div style={{ textAlign: 'center', color: '#fff' }}>
             <FileText className="h-20 w-20 mx-auto mb-4 opacity-30" />
             <p style={{ fontSize: '18px', fontWeight: 500, marginBottom: '16px' }}>{file.name}</p>
-            <a href={file.url} target="_blank" rel="noopener noreferrer">
-              <Button>Open in New Tab</Button>
-            </a>
+            <p style={{ fontSize: '14px', color: '#aaa', marginBottom: '20px' }}>This file type cannot be previewed in the browser</p>
+            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+              <a href={file.url} download target="_blank" rel="noopener noreferrer"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 24px', borderRadius: '10px', background: '#6366f1', color: '#fff', textDecoration: 'none', fontSize: '14px', fontWeight: 500 }}>
+                <Download className="h-5 w-5" />Download
+              </a>
+              <a href={file.url} target="_blank" rel="noopener noreferrer"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 24px', borderRadius: '10px', border: '1px solid #444', color: '#ccc', textDecoration: 'none', fontSize: '14px', fontWeight: 500 }}>
+                <Eye className="h-5 w-5" />Open in Tab
+              </a>
+            </div>
           </div>
         )}
       </div>
