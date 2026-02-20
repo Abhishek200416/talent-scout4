@@ -197,7 +197,7 @@ function fileExportHasPortals({
 
   // Map local imports -> file paths for recursive checks
   const importMap = new Map(); // localName -> { absPath, importName }
-  traverse(ast, {
+  try { traverse(ast, {
     ImportDeclaration(p) {
       const src = p.node.source.value;
       const target = resolveImportPath(src, absPath);
@@ -216,12 +216,12 @@ function fileExportHasPortals({
         }
       });
     },
-  });
+  }); } catch(e) { /* ignore */ }
 
   // Find the component declaration for exportName
   let compPaths = [];
 
-  traverse(ast, {
+  try { traverse(ast, {
     ExportDefaultDeclaration(p) {
       if (exportName !== "default") return;
       const decl = p.node.declaration;
@@ -264,7 +264,7 @@ function fileExportHasPortals({
         });
       }
     },
-  });
+  }); } catch(e) { /* ignore traverse errors */ }
 
   if (compPaths.length === 0) {
     PORTAL_COMP_CACHE.set(cacheKey, false);
@@ -282,7 +282,7 @@ function fileExportHasPortals({
     visitedPaths.add(nodePath.node);
 
     let hit = false;
-    nodePath.traverse({
+    try { nodePath.traverse({
       JSXOpeningElement(op) {
         if (hit) return;
         const name = jsxNameOf(op.node, t);
@@ -317,7 +317,7 @@ function fileExportHasPortals({
           }
         }
       },
-    });
+    }); } catch(e) { /* ignore */ }
     return hit;
   }
 
@@ -348,7 +348,7 @@ function usageIsCompositePortal({
   if (binding && binding.path) {
     // Analyze the definition directly
     let hit = false;
-    binding.path.traverse({
+    const jsxVisitor = {
       JSXOpeningElement(op) {
         if (hit) return;
         const name = jsxNameOf(op.node, t);
@@ -359,11 +359,16 @@ function usageIsCompositePortal({
         if (/^[A-Z]/.test(name || "")) {
           const innerBinding = op.scope.getBinding(name);
           if (innerBinding && innerBinding.path) {
-            innerBinding.path.traverse(this.visitors);
+            try {
+              innerBinding.path.traverse(jsxVisitor);
+            } catch (e) {
+              // ignore traverse errors
+            }
           }
         }
       },
-    });
+    };
+    binding.path.traverse(jsxVisitor);
     if (hit) return true;
   }
 
@@ -799,7 +804,7 @@ const babelMetadataPlugin = ({ types: t }) => {
 
     let tracedSource = null;
 
-    programPath.traverse({
+    try { programPath.traverse({
       JSXOpeningElement(jsxPath) {
         if (tracedSource) return;
 
@@ -831,7 +836,7 @@ const babelMetadataPlugin = ({ types: t }) => {
           }
         }
       }
-    });
+    }); } catch(e) { /* ignore */ }
 
     // If found in same file, return it
     if (tracedSource) return tracedSource;
@@ -933,7 +938,7 @@ const babelMetadataPlugin = ({ types: t }) => {
           if (!localName) return;
 
           // Search for usages of this component
-          importPath.parentPath.parentPath.traverse({
+          try { importPath.parentPath.parentPath.traverse({
             JSXOpeningElement(jsxPath) {
               if (result) return;
 
@@ -967,7 +972,7 @@ const babelMetadataPlugin = ({ types: t }) => {
                 }
               }
             }
-          });
+          }); } catch(e) { /* ignore */ }
         }
       });
 
@@ -1422,7 +1427,7 @@ const babelMetadataPlugin = ({ types: t }) => {
   function pathHasDynamicJSX(targetPath) {
     if (!targetPath || !targetPath.node) return false;
     let dynamic = false;
-    targetPath.traverse({
+    try { targetPath.traverse({
       JSXExpressionContainer(p) {
         if (dynamic) return;
         if (!t.isJSXEmptyExpression(p.node.expression)) {
@@ -1440,7 +1445,7 @@ const babelMetadataPlugin = ({ types: t }) => {
         dynamic = true;
         p.stop();
       },
-    });
+    }); } catch(e) { /* ignore */ }
     return dynamic;
   }
 
