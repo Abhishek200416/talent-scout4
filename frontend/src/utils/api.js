@@ -46,6 +46,15 @@ const api = {
   // AI Features
   parseResume: (data) => axios.post(`${API_URL}/ai/parse-resume`, data),
   parseFileWithVision: (email, fileId) => axios.post(`${API_URL}/ai/parse-file/${email}/${fileId}`, {}, { timeout: 180000 }),
+  confirmSkills: (email, skills) => axios.post(`${API_URL}/ai/confirm-skills/${email}`, { skills }),
+  parseJobDocument: (email, file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return axios.post(`${API_URL}/ai/parse-job-document/${email}`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 180000
+    });
+  },
   transcribeVideo: (email, fileId) => axios.post(`${API_URL}/ai/transcribe-video/${email}/${fileId}`, {}, { timeout: 300000 }),
   generateOverview: (email) => axios.post(`${API_URL}/ai/overview/${email}`, {}, { timeout: 180000 }),
   matchJob: (data) => axios.post(`${API_URL}/ai/match-job`, data),
