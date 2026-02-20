@@ -622,7 +622,7 @@ CORS_ORIGINS=*                               # CORS policy
 
 ### Frontend `.env` (`/app/frontend/.env`)
 ```env
-REACT_APP_BACKEND_URL=https://recruit-preview.preview.emergentagent.com
+REACT_APP_BACKEND_URL=https://file-parse-issue.preview.emergentagent.com
 ```
 
 ---

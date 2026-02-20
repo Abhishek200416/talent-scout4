@@ -14,7 +14,7 @@ import io
 import tempfile
 
 class TalentScoutAPITester:
-    def __init__(self, base_url="https://e8b81099-6769-4d07-b83f-ea9c567e9f1e.preview.emergentagent.com/api"):
+    def __init__(self, base_url="https://file-parse-issue.preview.emergentagent.com/api"):
         self.base_url = base_url
         self.token = None
         self.tests_run = 0

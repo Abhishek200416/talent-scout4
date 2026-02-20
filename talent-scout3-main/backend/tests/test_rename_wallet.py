@@ -6,7 +6,7 @@ import pytest
 import requests
 import os
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://recruit-preview.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://file-parse-issue.preview.emergentagent.com')
 
 # Test user with existing files
 EXISTING_USER_EMAIL = "abhishek20040916@gmail.com"
