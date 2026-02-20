@@ -315,6 +315,8 @@ function JobPosting({ user }) {
   const [job, setJob] = useState({ recruiter_email: user.email, title: '', description: '', required_skills: '', talent_category: '', company_name: '', location: '', salary_range: '' });
   const [loading, setLoading] = useState(false);
   const [jobs, setJobs] = useState([]);
+  const [uploadingDoc, setUploadingDoc] = useState(false);
+  const fileInputRef = useRef(null);
 
   const fetchData = useCallback(function() {
     Promise.all([
@@ -329,6 +331,57 @@ function JobPosting({ user }) {
   }, [user.email]);
 
   useEffect(function() { fetchData(); }, [fetchData]);
+
+  const handleDocumentUpload = async function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    // Check file size (max 20MB)
+    if (file.size > 20 * 1024 * 1024) {
+      toast.error('File too large. Maximum size is 20MB');
+      return;
+    }
+
+    // Check file type
+    const allowedTypes = ['application/pdf', 'image/png', 'image/jpeg', 'image/jpg', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error('Unsupported file type. Please upload PDF, PNG, JPG, or DOC');
+      return;
+    }
+
+    setUploadingDoc(true);
+    toast.info('Analyzing job document... This may take 10-15 seconds');
+
+    try {
+      const res = await api.parseJobDocument(user.email, file);
+      const jobData = res.data.job_data;
+
+      if (jobData.error) {
+        toast.error('Could not parse job document: ' + jobData.error);
+        return;
+      }
+
+      // Auto-fill form with extracted data
+      setJob(function(prev) {
+        return Object.assign({}, prev, {
+          title: jobData.title || prev.title,
+          company_name: jobData.company_name || prev.company_name,
+          location: jobData.location || prev.location,
+          salary_range: jobData.salary_range || prev.salary_range,
+          talent_category: jobData.talent_category || prev.talent_category,
+          required_skills: Array.isArray(jobData.required_skills) ? jobData.required_skills.join(', ') : (jobData.required_skills || prev.required_skills),
+          description: jobData.description || prev.description
+        });
+      });
+
+      toast.success('Job document parsed successfully! Review and edit as needed.');
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Failed to parse job document');
+    } finally {
+      setUploadingDoc(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
 
   const handleSubmit = async function() {
     if (!job.title || !job.talent_category) { toast.error('Fill in job title and category'); return; }
