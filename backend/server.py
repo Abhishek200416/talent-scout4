@@ -861,6 +861,133 @@ Resume text:
         logger.error(f"AI parsing failed: {e}")
         raise HTTPException(status_code=500, detail=f"AI parsing failed: {str(e)}")
 
+# ---- AI Parse File with Vision (for PDFs/Images) ----
+@api_router.post("/ai/parse-file/{email}/{file_id}")
+async def parse_file_with_vision(email: str, file_id: str):
+    """Enhanced AI Parse that uses vision for PDFs/images when text extraction fails"""
+    if not AI_KEY:
+        raise HTTPException(status_code=500, detail="AI service not configured")
+    
+    item = await db.wallet_items.find_one({"user_email": email, "file_id": file_id})
+    if not item:
+        raise HTTPException(status_code=404, detail="File not found")
+    
+    file_path = Path(item.get("file_path", ""))
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="File not found on disk")
+    
+    try:
+        # Try text-based parsing first if we have extracted text
+        extracted_text = item.get("extracted_text", "").strip()
+        
+        if not extracted_text:
+            # Use AI Vision for PDF/Image files
+            chat = LlmChat(
+                api_key=AI_KEY,
+                session_id=f"file_parse_{uuid.uuid4().hex[:8]}",
+                system_message="You are an expert HR AI. Extract and parse resume/certificate data from images and documents. Always respond with valid JSON only."
+            ).with_model("gemini", "gemini-2.5-flash")
+            
+            file_content = FileContentWithMimeType(
+                file_path=str(file_path),
+                mime_type=item.get("mime_type", "application/pdf")
+            )
+            
+            prompt = """Analyze this document/image and extract ALL text and structured information. Return ONLY valid JSON:
+{
+  "extracted_text": "Full text content from the document",
+  "skills": ["skill1", "skill2"],
+  "education": [{"degree": "", "institution": "", "year": ""}],
+  "experience": [{"title": "", "company": "", "duration": "", "description": ""}],
+  "certifications": ["cert1"],
+  "summary": "2-3 sentence professional summary",
+  "skill_scores": {"skill_name": confidence_score_0_to_100},
+  "overall_talent_score": 0_to_100,
+  "strengths": ["strength1"],
+  "areas_for_improvement": ["area1"]
+}
+
+Extract everything you see in this document."""
+            
+            response = await chat.send_message(UserMessage(text=prompt, file_contents=[file_content]))
+        else:
+            # Use text-based parsing
+            chat = LlmChat(
+                api_key=AI_KEY,
+                session_id=f"resume_{uuid.uuid4().hex[:8]}",
+                system_message="You are an expert HR AI. Parse resumes and extract structured data. Always respond with valid JSON only."
+            ).with_model("gemini", "gemini-2.5-flash")
+            
+            prompt = f"""Analyze this resume/text and extract structured information. Return ONLY valid JSON:
+{{
+  "extracted_text": "{extracted_text[:1000]}",
+  "skills": ["skill1", "skill2"],
+  "education": [{{"degree": "", "institution": "", "year": ""}}],
+  "experience": [{{"title": "", "company": "", "duration": "", "description": ""}}],
+  "certifications": ["cert1"],
+  "summary": "2-3 sentence professional summary",
+  "skill_scores": {{"skill_name": confidence_score_0_to_100}},
+  "overall_talent_score": 0_to_100,
+  "strengths": ["strength1"],
+  "areas_for_improvement": ["area1"]
+}}
+
+Resume text:
+{extracted_text[:5000]}"""
+            
+            response = await chat.send_message(UserMessage(text=prompt))
+        
+        # Parse response
+        try:
+            clean = response.strip()
+            if clean.startswith("```"):
+                clean = clean.split("\n", 1)[1].rsplit("```", 1)[0]
+            parsed = json.loads(clean)
+        except json.JSONDecodeError:
+            parsed = {"raw_analysis": response, "skills": [], "overall_talent_score": 50, "extracted_text": extracted_text}
+        
+        # Update wallet item with extracted text if we got new text
+        if parsed.get("extracted_text") and not extracted_text:
+            await db.wallet_items.update_one(
+                {"user_email": email, "file_id": file_id},
+                {"$set": {"extracted_text": parsed.get("extracted_text", "")[:10000], "ai_parsed": True, "updated_at": datetime.now(timezone.utc).isoformat()}}
+            )
+        
+        talent_score = parsed.get("overall_talent_score", 50)
+        ai_skills = parsed.get("skills", [])
+        
+        # Merge AI-parsed skills with existing skills (no duplicates)
+        existing_profile = await db.candidate_profiles.find_one({"email": email})
+        existing_skills = existing_profile.get("skills", []) if existing_profile else []
+        
+        # Combine and deduplicate skills (case-insensitive)
+        all_skills = existing_skills + ai_skills
+        unique_skills = []
+        seen_lower = set()
+        for skill in all_skills:
+            skill_lower = skill.lower()
+            if skill_lower not in seen_lower:
+                unique_skills.append(skill)
+                seen_lower.add(skill_lower)
+        
+        await db.candidate_profiles.update_one(
+            {"email": email},
+            {"$set": {
+                "ai_parsed": True, "parsed_data": parsed,
+                "skills": unique_skills, "talent_score": talent_score,
+                "updated_at": datetime.now(timezone.utc).isoformat()
+            }},
+            upsert=True
+        )
+        
+        await create_notification(email, "profile_view", "AI File Analysis Complete",
+            f"Your file has been analyzed with AI vision. Talent Score: {talent_score}")
+        
+        return {"message": "File parsed successfully with AI vision", "parsed_data": parsed, "skills_added": len(ai_skills)}
+    except Exception as e:
+        logger.error(f"AI file parsing failed: {e}")
+        raise HTTPException(status_code=500, detail=f"AI file parsing failed: {str(e)}")
+
 # ---- AI Profile Overview ----
 @api_router.post("/ai/overview/{email}")
 async def generate_overview(email: str):
