@@ -1028,6 +1028,131 @@ Resume: {req.resume_text[:5000]}"""
     except Exception as e:
         raise HTTPException(500, f"AI parsing failed: {str(e)}")
 
+
+# ==================== AI - CONFIRM SKILLS ====================
+@api_router.post("/ai/confirm-skills/{email}")
+async def confirm_skills(email: str, request: dict):
+    """Add confirmed skills to user profile"""
+    skills_to_add = request.get("skills", [])
+    if not skills_to_add:
+        return {"message": "No skills to add"}
+    
+    async with async_session() as s:
+        result = await s.execute(select(CandidateProfile).where(CandidateProfile.email == email))
+        profile = result.scalar_one_or_none()
+        
+        if profile:
+            existing_skills = json.loads(profile.skills or "[]")
+            all_skills = existing_skills + skills_to_add
+            unique_skills = []
+            seen_lower = set()
+            for skill in all_skills:
+                skill_lower = skill.lower()
+                if skill_lower not in seen_lower:
+                    unique_skills.append(skill)
+                    seen_lower.add(skill_lower)
+            
+            profile.skills = json.dumps(unique_skills)
+            profile.updated_at = _now()
+            await s.commit()
+            
+            return {"message": f"Added {len(skills_to_add)} skills to profile", "total_skills": len(unique_skills)}
+    
+    return {"message": "Profile not found"}
+
+# ==================== AI - PARSE JOB DOCUMENT ====================
+@api_router.post("/ai/parse-job-document/{email}")
+async def parse_job_document(email: str, file: UploadFile = File(...)):
+    """Parse job description from uploaded document"""
+    if not AI_KEY:
+        raise HTTPException(status_code=500, detail="AI service not configured")
+    
+    contents = await file.read()
+    if len(contents) > 20 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File too large. Maximum size is 20MB")
+    
+    temp_file = Path(f"/tmp/job_doc_{uuid.uuid4().hex}.{file.filename.split('.')[-1]}")
+    temp_file.write_bytes(contents)
+    
+    try:
+        mime_type = file.content_type or "application/pdf"
+        extracted_text = ""
+        
+        if "word" in mime_type.lower() or file.filename.endswith(('.doc', '.docx')):
+            try:
+                import docx
+                doc = docx.Document(str(temp_file))
+                extracted_text = "\n".join([para.text for para in doc.paragraphs])
+            except:
+                pass
+        
+        chat = LlmChat(
+            api_key=AI_KEY,
+            session_id=f"job_parse_{uuid.uuid4().hex[:8]}",
+            system_message="You are an expert HR AI. Extract job posting details from documents. Always respond with valid JSON only."
+        ).with_model("gemini", "gemini-2.5-flash")
+        
+        if extracted_text:
+            prompt = f"""Extract job posting details from this text. Return ONLY valid JSON:
+{{
+  "title": "Job Title",
+  "company_name": "Company Name",
+  "location": "City, State/Country",
+  "job_type": "Full-time|Part-time|Contract|Internship",
+  "salary_range": "Salary range if mentioned",
+  "talent_category": "Technical (IT/Engineering)|Business/Marketing|Creative/Design|Healthcare|Finance|Education|Other",
+  "required_skills": ["skill1", "skill2", "skill3"],
+  "description": "Full job description text",
+  "responsibilities": ["resp1", "resp2"],
+  "qualifications": ["qual1", "qual2"],
+  "experience_required": "2+ years|Entry Level|etc"
+}}
+
+Job text:
+{extracted_text[:8000]}"""
+            response = await chat.send_message(UserMessage(text=prompt))
+        else:
+            file_content = FileContentWithMimeType(
+                file_path=str(temp_file),
+                mime_type=mime_type
+            )
+            
+            prompt = """Extract job posting details from this document/image. Return ONLY valid JSON:
+{
+  "title": "Job Title",
+  "company_name": "Company Name",
+  "location": "City, State/Country",
+  "job_type": "Full-time|Part-time|Contract|Internship",
+  "salary_range": "Salary range if mentioned",
+  "talent_category": "Technical (IT/Engineering)|Business/Marketing|Creative/Design|Healthcare|Finance|Education|Other",
+  "required_skills": ["skill1", "skill2", "skill3"],
+  "description": "Full job description text",
+  "responsibilities": ["resp1", "resp2"],
+  "qualifications": ["qual1", "qual2"],
+  "experience_required": "2+ years|Entry Level|etc"
+}
+
+Extract all job details from this document."""
+            
+            response = await chat.send_message(UserMessage(text=prompt, file_contents=[file_content]))
+        
+        try:
+            clean = response.strip()
+            if clean.startswith("```"):
+                clean = clean.split("\n", 1)[1].rsplit("```", 1)[0]
+            job_data = json.loads(clean)
+        except json.JSONDecodeError:
+            job_data = {"error": "Could not parse job details", "raw_response": response}
+        
+        return {"message": "Job document parsed successfully", "job_data": job_data}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to parse job document: {str(e)}")
+    finally:
+        if temp_file.exists():
+            temp_file.unlink()
+
+
 # ==================== AI - PROFILE OVERVIEW ====================
 @api_router.post("/ai/overview/{email}")
 async def generate_overview(email: str):
