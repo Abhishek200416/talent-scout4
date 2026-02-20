@@ -1518,6 +1518,73 @@ function VaultPage({ user }) {
       </div>
     </div>
     {viewingFile && <FileViewerOverlay file={viewingFile} onClose={() => setViewingFile(null)} />}
+    
+    {/* Skills Confirmation Dialog */}
+    <Dialog open={skillsDialog} onOpenChange={setSkillsDialog}>
+      <DialogContent className="sm:max-w-[500px]">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-purple-500" />
+            New Skills Discovered!
+          </DialogTitle>
+          <DialogDescription>
+            AI found {newSkills.length} new skills in your document. Select which ones to add to your profile:
+          </DialogDescription>
+        </DialogHeader>
+        
+        <div className="space-y-3 max-h-[400px] overflow-y-auto py-2">
+          {newSkills.map((skill, idx) => (
+            <div 
+              key={idx}
+              onClick={() => toggleSkillSelection(skill)}
+              className={`p-3 rounded-lg border cursor-pointer transition-all ${
+                selectedSkills.includes(skill)
+                  ? 'bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-950/20 dark:to-pink-950/20 border-purple-300 dark:border-purple-700'
+                  : 'bg-muted/30 border-muted hover:border-muted-foreground/30'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <div className={`w-5 h-5 rounded border-2 flex items-center justify-center ${
+                  selectedSkills.includes(skill)
+                    ? 'bg-purple-600 border-purple-600'
+                    : 'border-muted-foreground/30'
+                }`}>
+                  {selectedSkills.includes(skill) && (
+                    <CheckCircle className="h-4 w-4 text-white" />
+                  )}
+                </div>
+                <span className="font-medium">{skill}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+        
+        <div className="flex items-center gap-2 pt-2 text-xs text-muted-foreground">
+          <span>{selectedSkills.length} of {newSkills.length} selected</span>
+        </div>
+        
+        <div className="flex gap-3 pt-2">
+          <Button
+            onClick={() => {
+              setSelectedSkills([]);
+              setSkillsDialog(false);
+              toast.info('No skills added');
+            }}
+            variant="outline"
+            className="flex-1"
+          >
+            Skip
+          </Button>
+          <Button
+            onClick={handleConfirmSkills}
+            disabled={selectedSkills.length === 0}
+            className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
+          >
+            Add {selectedSkills.length} Skill{selectedSkills.length !== 1 ? 's' : ''}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
     </>
   );
 }
