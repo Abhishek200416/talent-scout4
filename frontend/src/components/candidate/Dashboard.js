@@ -189,23 +189,27 @@ function FileViewerOverlay({ file, onClose }) {
                 <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '12px' }}>Cannot display image</h3>
                 <p style={{ fontSize: '14px', color: '#aaa', marginBottom: '24px', lineHeight: '1.6' }}>
                   The image file could not be loaded in the viewer.
-                  <br />Please try opening it in a new tab or downloading it.
+                  <br />Please download it or open in a new tab to view.
                 </p>
                 <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
                   <a href={file.url} download target="_blank" rel="noopener noreferrer"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 24px', borderRadius: '10px', background: '#6366f1', color: '#fff', textDecoration: 'none', fontSize: '14px', fontWeight: 500, cursor: 'pointer' }}>
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '14px 28px', borderRadius: '12px', background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', color: '#fff', textDecoration: 'none', fontSize: '15px', fontWeight: 600, cursor: 'pointer', boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)' }}>
                     <Download className="h-5 w-5" />Download Image
                   </a>
                   <a href={file.url} target="_blank" rel="noopener noreferrer"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 24px', borderRadius: '10px', border: '2px solid #6366f1', color: '#6366f1', textDecoration: 'none', fontSize: '14px', fontWeight: 500, cursor: 'pointer' }}>
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '14px 28px', borderRadius: '12px', border: '2px solid #6366f1', color: '#6366f1', textDecoration: 'none', fontSize: '15px', fontWeight: 600, cursor: 'pointer' }}>
                     <Eye className="h-5 w-5" />Open in New Tab
                   </a>
                 </div>
+                <p style={{ fontSize: '12px', color: '#666', marginTop: '16px' }}>
+                  File URL: {file.url.substring(0, 50)}...
+                </p>
               </div>
             )}
             <img 
               src={file.url} 
               alt={file.name}
+              crossOrigin="anonymous"
               style={{ 
                 maxWidth: '95%', 
                 maxHeight: 'calc(100vh - 120px)', 
@@ -217,7 +221,10 @@ function FileViewerOverlay({ file, onClose }) {
               }} 
               data-testid="file-viewer-image"
               onLoad={handleImageLoad}
-              onError={handleImageError}
+              onError={(e) => {
+                console.error('Image failed to load:', file.url, e);
+                handleImageError();
+              }}
             />
           </div>
         )}
