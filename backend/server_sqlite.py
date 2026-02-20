@@ -852,13 +852,27 @@ Resume: {req.resume_text[:5000]}"""
         if clean.startswith("```"): clean = clean.split("\n",1)[1].rsplit("```",1)[0]
         try: parsed = json.loads(clean)
         except: parsed = {"raw_analysis": response, "skills": [], "overall_talent_score": 50}
+        
+        ai_skills = parsed.get("skills", [])
+        
         async with async_session() as s:
             result = await s.execute(select(CandidateProfile).where(CandidateProfile.email == req.email))
             p = result.scalar_one_or_none()
             if p:
+                # Merge AI-parsed skills with existing skills (no duplicates)
+                existing_skills = json.loads(p.skills or "[]")
+                all_skills = existing_skills + ai_skills
+                unique_skills = []
+                seen_lower = set()
+                for skill in all_skills:
+                    skill_lower = skill.lower()
+                    if skill_lower not in seen_lower:
+                        unique_skills.append(skill)
+                        seen_lower.add(skill_lower)
+                
                 p.ai_parsed = True
                 p.parsed_data = json.dumps(parsed)
-                p.skills = json.dumps(parsed.get("skills", []))
+                p.skills = json.dumps(unique_skills)
                 p.talent_score = parsed.get("overall_talent_score", 50)
                 p.updated_at = _now()
                 await s.commit()
