@@ -529,7 +529,8 @@ const CANDIDATE_REQUIRED_FIELDS = [
   { key: 'talent_category', label: 'Talent Category' },
   { key: 'skills',          label: 'At least 3 skills' },
   { key: 'resume_text',     label: 'Professional Bio / Resume Summary' },
-  { key: 'address',         label: 'Location' },
+  { key: 'state',           label: 'State' },
+  { key: 'city',            label: 'City' },
 ];
 function ProfilePage({ user, onProfileUpdated }) {
   const [profile, setProfile] = useState({
