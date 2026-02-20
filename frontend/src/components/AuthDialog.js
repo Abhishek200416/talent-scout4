@@ -15,9 +15,12 @@ export function AuthDialog({ open, onOpenChange, setUser }) {
   const [authMode, setAuthMode] = useState('login');
   const [otpStep, setOtpStep] = useState(false);
   const [selectedRole, setSelectedRole] = useState('');
-  const [formData, setFormData] = useState({ email: '', name: '', otp: '' });
+  const [formData, setFormData] = useState({ email: '', name: '', otp: '', password: '' });
   const [loading, setLoading] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
+  const [loginMethod, setLoginMethod] = useState('otp'); // 'otp' or 'password'
+  const [hasPassword, setHasPassword] = useState(null);
+  const [checkingPassword, setCheckingPassword] = useState(false);
   const cooldownRef = useRef(null);
 
   const startCooldown = useCallback((seconds = 30) => {
