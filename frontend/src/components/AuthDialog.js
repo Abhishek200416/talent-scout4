@@ -78,6 +78,14 @@ export function AuthDialog({ open, onOpenChange, setUser }) {
       toast.error('Please select your role');
       return;
     }
+    
+    // If password login method is selected and user has password
+    if (loginMethod === 'password' && hasPassword) {
+      handlePasswordLogin();
+      return;
+    }
+    
+    // OTP login
     setLoading(true);
     try {
       await api.register({ email: formData.email, name: formData.name || 'User', role: selectedRole });
@@ -96,6 +104,54 @@ export function AuthDialog({ open, onOpenChange, setUser }) {
       setLoading(false);
     }
   };
+
+  const handlePasswordLogin = async () => {
+    if (!formData.password) {
+      toast.error('Please enter your password');
+      return;
+    }
+    setLoading(true);
+    try {
+      const response = await api.loginWithPassword(formData.email, formData.password);
+      const userData = {
+        email: response.data.email,
+        name: response.data.name,
+        role: response.data.role
+      };
+      localStorage.setItem('user', JSON.stringify(userData));
+      setUser(userData);
+      toast.success('Login successful!');
+      onOpenChange(false);
+      navigate(response.data.role === 'candidate' ? '/candidate/dashboard' : '/recruiter/dashboard');
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Invalid password');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const checkPasswordStatus = async (email) => {
+    if (!email || !email.includes('@')) return;
+    setCheckingPassword(true);
+    try {
+      const res = await api.checkPasswordSet(email);
+      setHasPassword(res.data.has_password);
+    } catch (err) {
+      setHasPassword(false);
+    } finally {
+      setCheckingPassword(false);
+    }
+  };
+
+  // Check password status when email changes (for login mode)
+  useEffect(() => {
+    if (authMode === 'login' && formData.email && formData.email.includes('@')) {
+      const timer = setTimeout(() => {
+        checkPasswordStatus(formData.email);
+      }, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [formData.email, authMode]);
 
   const handleVerifyOTP = async () => {
     setLoading(true);
