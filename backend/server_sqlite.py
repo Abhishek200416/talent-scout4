@@ -242,6 +242,17 @@ def _now(): return datetime.now(timezone.utc).isoformat()
 def _sha256(data: bytes) -> str: return hashlib.sha256(data).hexdigest()
 def _otp(): return ''.join(random.choices(string.digits, k=6))
 
+def hash_password(password: str) -> str:
+    """Hash a password using bcrypt"""
+    return bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+
+def verify_password(password: str, hashed: str) -> bool:
+    """Verify a password against a hash"""
+    try:
+        return bcrypt.checkpw(password.encode('utf-8'), hashed.encode('utf-8'))
+    except:
+        return False
+
 def row_to_dict(row, exclude=None):
     if row is None: return None
     d = {c.name: getattr(row, c.name) for c in row.__table__.columns}
