@@ -829,12 +829,27 @@ Resume text:
             parsed = {"raw_analysis": response, "skills": [], "overall_talent_score": 50}
 
         talent_score = parsed.get("overall_talent_score", 50)
-        skills = parsed.get("skills", [])
+        ai_skills = parsed.get("skills", [])
+        
+        # Merge AI-parsed skills with existing skills (no duplicates)
+        existing_profile = await db.candidate_profiles.find_one({"email": request.email})
+        existing_skills = existing_profile.get("skills", []) if existing_profile else []
+        
+        # Combine and deduplicate skills (case-insensitive)
+        all_skills = existing_skills + ai_skills
+        unique_skills = []
+        seen_lower = set()
+        for skill in all_skills:
+            skill_lower = skill.lower()
+            if skill_lower not in seen_lower:
+                unique_skills.append(skill)
+                seen_lower.add(skill_lower)
+        
         await db.candidate_profiles.update_one(
             {"email": request.email},
             {"$set": {
                 "ai_parsed": True, "parsed_data": parsed,
-                "skills": skills, "talent_score": talent_score,
+                "skills": unique_skills, "talent_score": talent_score,
                 "updated_at": datetime.now(timezone.utc).isoformat()
             }},
             upsert=True
