@@ -399,9 +399,44 @@ function JobPosting({ user }) {
   return (
     <div className="space-y-6 animate-fade-in">
       <Card className="p-6">
-        <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-          <Briefcase className="h-5 w-5 text-blue-500" /> Post a New Job
-        </h2>
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-xl font-bold flex items-center gap-2">
+            <Briefcase className="h-5 w-5 text-blue-500" /> Post a New Job
+          </h2>
+          <div>
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleDocumentUpload}
+              accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
+              style={{ display: 'none' }}
+              data-testid="job-document-upload-input"
+            />
+            <Button
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploadingDoc}
+              variant="outline"
+              className="flex items-center gap-2"
+              data-testid="upload-job-document-btn"
+            >
+              {uploadingDoc ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Analyzing...
+                </>
+              ) : (
+                <>
+                  <Upload className="h-4 w-4" />
+                  Upload Job Document
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
+        <p className="text-sm text-muted-foreground mb-6 flex items-center gap-2">
+          <Sparkles className="h-4 w-4 text-purple-500" />
+          You can manually fill the form below OR upload a job description document (PDF/DOC/Image, max 20MB) and AI will auto-fill the details for you!
+        </p>
         <div className="space-y-4">
           <div className="grid md:grid-cols-2 gap-4">
             <div className="space-y-2">
