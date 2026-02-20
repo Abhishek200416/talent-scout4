@@ -1302,6 +1302,7 @@ function VaultPage({ user }) {
   const [skillsDialog, setSkillsDialog] = useState(false);
   const [newSkills, setNewSkills] = useState([]);
   const [selectedSkills, setSelectedSkills] = useState([]);
+  const [parsedData, setParsedData] = useState(null);
   const [itemType, setItemType] = useState('resume');
   const [filter, setFilter] = useState('all');
   const [viewingFile, setViewingFile] = useState(null);
