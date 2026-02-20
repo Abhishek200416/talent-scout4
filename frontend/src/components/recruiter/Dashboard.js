@@ -653,12 +653,50 @@ function CandidateSearch({ user }) {
             <Sparkles className="h-5 w-5 text-purple-500" /> AI Job Description Matching
             <span className="px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300 text-xs">Powered by Gemini AI</span>
           </h3>
-          <p className="text-sm text-muted-foreground mb-3">Paste your job description and AI will find the best matching candidates from our database with confidence scores.</p>
+          <p className="text-sm text-muted-foreground mb-4">Select a job from your postings or paste a custom job description. AI will find the best matching candidates with confidence scores.</p>
+          
+          {/* Job Selection Dropdown */}
+          <div className="mb-4">
+            <Label className="text-sm font-semibold mb-2 block">Select Job Source</Label>
+            <Select value={selectedJobId} onValueChange={handleJobSelect}>
+              <SelectTrigger className="bg-white dark:bg-gray-900">
+                <SelectValue placeholder="Choose a job or enter custom JD" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="custom">
+                  <div className="flex items-center gap-2">
+                    <Edit2 className="h-4 w-4" />
+                    <span>Custom Job Description</span>
+                  </div>
+                </SelectItem>
+                {recruiterJobs.length > 0 && (
+                  <>
+                    <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Your Posted Jobs</div>
+                    {recruiterJobs.map(function(job) {
+                      return (
+                        <SelectItem key={job.job_id} value={job.job_id}>
+                          <div className="flex flex-col">
+                            <span className="font-medium">{job.title}</span>
+                            <span className="text-xs text-muted-foreground">{job.company_name} · {job.talent_category}</span>
+                          </div>
+                        </SelectItem>
+                      );
+                    })}
+                  </>
+                )}
+              </SelectContent>
+            </Select>
+            {recruiterJobs.length === 0 && (
+              <p className="text-xs text-muted-foreground mt-1.5">No jobs posted yet. Post jobs in the Job Posting tab or enter custom JD below.</p>
+            )}
+          </div>
+          
           <Textarea
             value={jobDescription}
             onChange={function(e) { setJobDescription(e.target.value); }}
-            rows={6}
+            rows={8}
             placeholder="Paste the complete job description here... Include required skills, qualifications, responsibilities, and any specific requirements."
+            className={selectedJobId !== 'custom' ? 'bg-gray-50 dark:bg-gray-900' : ''}
           />
           <Button onClick={handleJDMatch} disabled={jdLoading} className="mt-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700">
             {jdLoading ? (
