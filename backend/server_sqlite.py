@@ -455,6 +455,22 @@ class JobMatchRequest(BaseModel):
     candidate_email: EmailStr
     job_id: str
 
+class SetPasswordRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+class PasswordLoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+class ResetPasswordRequest(BaseModel):
+    email: EmailStr
+    otp: str
+    new_password: str
+
 # ==================== AUTH ====================
 @api_router.post("/auth/register")
 async def register(user: UserRegistration, bg: BackgroundTasks):
