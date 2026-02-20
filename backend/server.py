@@ -36,13 +36,12 @@ EMAIL_USER = os.environ.get('EMAIL_USER')
 EMAIL_PASSWORD = os.environ.get('EMAIL_PASSWORD')
 SMTP_HOST = os.environ.get('SMTP_HOST', 'smtpout.secureserver.net')
 SMTP_PORT = int(os.environ.get('SMTP_PORT', '465'))
-EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY')
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY')
 ALCHEMY_API_KEY = os.environ.get('ALCHEMY_API_KEY')
 RAZORPAY_KEY_ID = os.environ.get('RAZORPAY_KEY_ID')
 RAZORPAY_KEY_SECRET = os.environ.get('RAZORPAY_KEY_SECRET')
 
-AI_KEY = EMERGENT_LLM_KEY or GEMINI_API_KEY
+AI_KEY = GEMINI_API_KEY
 ALCHEMY_BASE_URL = f"https://eth-mainnet.g.alchemy.com/v2/{ALCHEMY_API_KEY}"
 
 UPLOAD_DIR = ROOT_DIR / 'uploads'
