@@ -107,8 +107,8 @@ function SkillTagInput({ value, onChange, category }) {
 
 // ---- Shared File Viewer Overlay ----
 function FileViewerOverlay({ file, onClose }) {
-  const [pdfError, setPdfError] = useState(false);
-  const [imageError, setImageError] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   
   useEffect(() => {
     const handleEsc = (e) => { if (e.key === 'Escape') onClose(); };
@@ -125,6 +125,17 @@ function FileViewerOverlay({ file, onClose }) {
   const isPDF = file.isPDF || file.mime_type === 'application/pdf' || file.name?.endsWith('.pdf');
   const isDoc = file.mime_type?.includes('word') || /\.(doc|docx)$/i.test(file.name);
 
+  const handleImageLoad = () => {
+    setLoading(false);
+    setError(false);
+  };
+
+  const handleImageError = () => {
+    setLoading(false);
+    setError(true);
+    console.error('Failed to load file:', file.url);
+  };
+
   const overlay = (
     <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', zIndex: 99999, background: '#000', display: 'flex', flexDirection: 'column' }}
       onClick={(e) => e.stopPropagation()}>
@@ -137,11 +148,11 @@ function FileViewerOverlay({ file, onClose }) {
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <a href={file.url} download target="_blank" rel="noopener noreferrer" data-testid="file-viewer-download"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 16px', borderRadius: '8px', border: '1px solid #444', color: '#ccc', fontSize: '13px', textDecoration: 'none', transition: 'all 0.2s' }}>
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 16px', borderRadius: '8px', border: '1px solid #444', color: '#ccc', fontSize: '13px', textDecoration: 'none', transition: 'all 0.2s', cursor: 'pointer' }}>
             <Download className="h-4 w-4" />Download
           </a>
           <a href={file.url} target="_blank" rel="noopener noreferrer"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 16px', borderRadius: '8px', border: '1px solid #444', color: '#ccc', fontSize: '13px', textDecoration: 'none' }}>
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 16px', borderRadius: '8px', border: '1px solid #444', color: '#ccc', fontSize: '13px', textDecoration: 'none', cursor: 'pointer' }}>
             <Eye className="h-4 w-4" />Open in Tab
           </a>
           <button onClick={onClose} data-testid="file-viewer-close"
@@ -151,51 +162,66 @@ function FileViewerOverlay({ file, onClose }) {
         </div>
       </div>
       {/* Content */}
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'auto', background: isPDF || isDoc ? '#525659' : '#000', padding: '20px' }}>
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'auto', background: '#000', padding: '20px' }}>
         {isVideo && (
-          <video key={file.url + '_viewer'} controls autoPlay playsInline
+          <video key={file.url} controls autoPlay playsInline
             style={{ width: '90%', maxWidth: '1200px', maxHeight: 'calc(100vh - 80px)', objectFit: 'contain', display: 'block', borderRadius: '8px' }}
-            data-testid="file-viewer-video">
+            data-testid="file-viewer-video"
+            onLoadedData={handleImageLoad}
+            onError={handleImageError}>
             <source src={file.url} type="video/mp4" />
             <source src={file.url} type="video/webm" />
             Your browser does not support video playback.
           </video>
         )}
-        {isImage && !imageError && (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', maxWidth: '100%', maxHeight: 'calc(100vh - 80px)' }}>
+        
+        {isImage && (
+          <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            {loading && !error && (
+              <div style={{ position: 'absolute', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
+                <Loader2 className="h-12 w-12 animate-spin text-purple-500" />
+                <span style={{ fontSize: '14px', color: '#aaa' }}>Loading image...</span>
+              </div>
+            )}
+            {error && (
+              <div style={{ textAlign: 'center', color: '#fff', maxWidth: '500px' }}>
+                <FileImage className="h-20 w-20 mx-auto mb-6" style={{ opacity: 0.4 }} />
+                <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '12px' }}>Cannot display image</h3>
+                <p style={{ fontSize: '14px', color: '#aaa', marginBottom: '24px', lineHeight: '1.6' }}>
+                  The image file could not be loaded in the viewer.
+                  <br />Please try opening it in a new tab or downloading it.
+                </p>
+                <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+                  <a href={file.url} download target="_blank" rel="noopener noreferrer"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 24px', borderRadius: '10px', background: '#6366f1', color: '#fff', textDecoration: 'none', fontSize: '14px', fontWeight: 500, cursor: 'pointer' }}>
+                    <Download className="h-5 w-5" />Download Image
+                  </a>
+                  <a href={file.url} target="_blank" rel="noopener noreferrer"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 24px', borderRadius: '10px', border: '2px solid #6366f1', color: '#6366f1', textDecoration: 'none', fontSize: '14px', fontWeight: 500, cursor: 'pointer' }}>
+                    <Eye className="h-5 w-5" />Open in New Tab
+                  </a>
+                </div>
+              </div>
+            )}
             <img 
               src={file.url} 
               alt={file.name}
-              style={{ maxWidth: '95%', maxHeight: 'calc(100vh - 80px)', objectFit: 'contain', borderRadius: '8px', display: 'block' }} 
-              data-testid="file-viewer-image"
-              onLoad={() => console.log('Image loaded successfully:', file.url)}
-              onError={(e) => {
-                console.error('Image failed to load:', file.url, e);
-                setImageError(true);
+              style={{ 
+                maxWidth: '95%', 
+                maxHeight: 'calc(100vh - 120px)', 
+                objectFit: 'contain', 
+                borderRadius: '8px',
+                display: error ? 'none' : 'block',
+                opacity: loading ? 0 : 1,
+                transition: 'opacity 0.3s'
               }} 
+              data-testid="file-viewer-image"
+              onLoad={handleImageLoad}
+              onError={handleImageError}
             />
           </div>
         )}
-        {isImage && imageError && (
-          <div style={{ textAlign: 'center', color: '#fff' }}>
-            <FileImage className="h-20 w-20 mx-auto mb-6" style={{ opacity: 0.4 }} />
-            <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '12px' }}>Image cannot be displayed</h3>
-            <p style={{ fontSize: '14px', color: '#aaa', marginBottom: '24px' }}>
-              The image file could not be loaded.
-              <br />Please download it or open in a new tab.
-            </p>
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
-              <a href={file.url} download target="_blank" rel="noopener noreferrer"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 24px', borderRadius: '10px', background: '#6366f1', color: '#fff', textDecoration: 'none', fontSize: '14px', fontWeight: 500 }}>
-                <Download className="h-5 w-5" />Download
-              </a>
-              <a href={file.url} target="_blank" rel="noopener noreferrer"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 24px', borderRadius: '10px', border: '1px solid #444', color: '#ccc', textDecoration: 'none', fontSize: '14px', fontWeight: 500 }}>
-                <Eye className="h-5 w-5" />Open in Tab
-              </a>
-            </div>
-          </div>
-        )}
+        
         {isPDF && (
           <div style={{ width: '100%', maxWidth: '900px', height: 'calc(100vh - 80px)', display: 'flex', flexDirection: 'column', borderRadius: '8px', overflow: 'hidden', background: '#fff' }}>
             <iframe 
@@ -203,53 +229,56 @@ function FileViewerOverlay({ file, onClose }) {
               style={{ width: '100%', flex: 1, border: 'none' }}
               data-testid="file-viewer-pdf"
               title="PDF Viewer"
+              onLoad={handleImageLoad}
+              onError={handleImageError}
             />
             <div style={{ padding: '12px 16px', background: '#f3f4f6', borderTop: '1px solid #e5e7eb', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontSize: '13px', color: '#666' }}>If the PDF doesn't display, use the button below:</span>
+              <span style={{ fontSize: '13px', color: '#666' }}>Can't see the PDF? Try opening in a new tab →</span>
               <a href={file.url} target="_blank" rel="noopener noreferrer"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 20px', borderRadius: '8px', background: '#6366f1', color: '#fff', textDecoration: 'none', fontSize: '13px', fontWeight: 500 }}>
-                <Eye className="h-4 w-4" />Open PDF in New Tab
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 20px', borderRadius: '8px', background: '#6366f1', color: '#fff', textDecoration: 'none', fontSize: '13px', fontWeight: 500, cursor: 'pointer' }}>
+                <Eye className="h-4 w-4" />Open PDF
               </a>
             </div>
           </div>
         )}
+        
         {isDoc && (
-          <div style={{ width: '100%', maxWidth: '900px', height: 'calc(100vh - 80px)', display: 'flex', flexDirection: 'column', borderRadius: '8px', overflow: 'hidden', background: '#fff' }}>
-            <iframe 
-              src={`https://docs.google.com/viewer?url=${encodeURIComponent(file.url)}&embedded=true`}
-              style={{ width: '100%', flex: 1, border: 'none' }}
-              data-testid="file-viewer-doc"
-              title="Document Viewer"
-              onError={() => console.error('Google Docs Viewer failed to load')}
-            />
-            <div style={{ padding: '12px 16px', background: '#f3f4f6', borderTop: '1px solid #e5e7eb', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontSize: '13px', color: '#666' }}>Document displayed via Google Docs Viewer. Having issues?</span>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <a href={file.url} download target="_blank" rel="noopener noreferrer"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 16px', borderRadius: '8px', border: '1px solid #6366f1', color: '#6366f1', textDecoration: 'none', fontSize: '13px', fontWeight: 500 }}>
-                  <Download className="h-4 w-4" />Download
-                </a>
-                <a href={file.url} target="_blank" rel="noopener noreferrer"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 16px', borderRadius: '8px', background: '#6366f1', color: '#fff', textDecoration: 'none', fontSize: '13px', fontWeight: 500 }}>
-                  <Eye className="h-4 w-4" />Open in Tab
-                </a>
-              </div>
+          <div style={{ textAlign: 'center', color: '#fff', maxWidth: '600px' }}>
+            <FileText className="h-24 w-24 mx-auto mb-6" style={{ opacity: 0.5 }} />
+            <h3 style={{ fontSize: '24px', fontWeight: 600, marginBottom: '16px' }}>{file.name}</h3>
+            <p style={{ fontSize: '16px', color: '#ccc', marginBottom: '12px', lineHeight: '1.6' }}>
+              Word documents cannot be previewed directly in the browser.
+            </p>
+            <p style={{ fontSize: '14px', color: '#888', marginBottom: '32px', lineHeight: '1.6' }}>
+              Please download the file to view it in Microsoft Word or any compatible application,
+              <br />or open it in a new tab to let your browser handle it.
+            </p>
+            <div style={{ display: 'flex', gap: '16px', justifyContent: 'center' }}>
+              <a href={file.url} download target="_blank" rel="noopener noreferrer"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', padding: '14px 28px', borderRadius: '12px', background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', color: '#fff', textDecoration: 'none', fontSize: '15px', fontWeight: 600, cursor: 'pointer', boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)' }}>
+                <Download className="h-5 w-5" />Download File
+              </a>
+              <a href={file.url} target="_blank" rel="noopener noreferrer"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', padding: '14px 28px', borderRadius: '12px', border: '2px solid #6366f1', color: '#6366f1', textDecoration: 'none', fontSize: '15px', fontWeight: 600, cursor: 'pointer' }}>
+                <Eye className="h-5 w-5" />Open in New Tab
+              </a>
             </div>
           </div>
         )}
+        
         {!isVideo && !isImage && !isPDF && !isDoc && (
           <div style={{ textAlign: 'center', color: '#fff' }}>
             <FileText className="h-20 w-20 mx-auto mb-4 opacity-30" />
             <p style={{ fontSize: '18px', fontWeight: 500, marginBottom: '16px' }}>{file.name}</p>
-            <p style={{ fontSize: '14px', color: '#aaa', marginBottom: '20px' }}>This file type cannot be previewed in the browser</p>
+            <p style={{ fontSize: '14px', color: '#aaa', marginBottom: '20px' }}>This file type cannot be previewed</p>
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
               <a href={file.url} download target="_blank" rel="noopener noreferrer"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 24px', borderRadius: '10px', background: '#6366f1', color: '#fff', textDecoration: 'none', fontSize: '14px', fontWeight: 500 }}>
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 24px', borderRadius: '10px', background: '#6366f1', color: '#fff', textDecoration: 'none', fontSize: '14px', fontWeight: 500, cursor: 'pointer' }}>
                 <Download className="h-5 w-5" />Download
               </a>
               <a href={file.url} target="_blank" rel="noopener noreferrer"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 24px', borderRadius: '10px', border: '1px solid #444', color: '#ccc', textDecoration: 'none', fontSize: '14px', fontWeight: 500 }}>
-                <Eye className="h-5 w-5" />Open in Tab
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 24px', borderRadius: '10px', border: '1px solid #444', color: '#ccc', textDecoration: 'none', fontSize: '14px', fontWeight: 500, cursor: 'pointer' }}>
+                <Eye className="h-5 w-5" />Open
               </a>
             </div>
           </div>
