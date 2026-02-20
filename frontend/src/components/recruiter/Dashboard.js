@@ -456,10 +456,16 @@ function CandidateSearch({ user }) {
   const [jobDescription, setJobDescription] = useState('');
   const [activeTab, setActiveTab] = useState('search');
   const [recruiterProfile, setRecruiterProfile] = useState(null);
+  const [recruiterJobs, setRecruiterJobs] = useState([]);
+  const [selectedJobId, setSelectedJobId] = useState('custom');
 
   useEffect(function() {
     api.getRecruiterProfile(user.email).then(function(res) {
       setRecruiterProfile(res.data);
+    }).catch(function() {});
+    // Fetch recruiter jobs for JD dropdown
+    api.getRecruiterJobs(user.email).then(function(res) {
+      setRecruiterJobs(res.data || []);
     }).catch(function() {});
     handleSearch();
   }, []);
