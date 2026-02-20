@@ -176,56 +176,64 @@ function FileViewerOverlay({ file, onClose }) {
         )}
         
         {isImage && (
-          <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            {loading && !error && (
-              <div style={{ position: 'absolute', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
-                <Loader2 className="h-12 w-12 animate-spin text-purple-500" />
-                <span style={{ fontSize: '14px', color: '#aaa' }}>Loading image...</span>
-              </div>
+          <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>
+            {!error && (
+              <>
+                {loading && (
+                  <div style={{ position: 'absolute', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', zIndex: 10 }}>
+                    <Loader2 className="h-12 w-12 animate-spin text-purple-500" />
+                    <span style={{ fontSize: '14px', color: '#aaa' }}>Loading image...</span>
+                  </div>
+                )}
+                <img 
+                  src={file.url} 
+                  alt={file.name}
+                  crossOrigin="use-credentials"
+                  style={{ 
+                    maxWidth: '95%', 
+                    maxHeight: 'calc(100vh - 120px)', 
+                    objectFit: 'contain', 
+                    borderRadius: '8px',
+                    display: 'block',
+                    opacity: loading ? 0.3 : 1,
+                    transition: 'opacity 0.3s'
+                  }} 
+                  data-testid="file-viewer-image"
+                  onLoad={handleImageLoad}
+                  onError={(e) => {
+                    console.error('Image failed to load:', file.url, e);
+                    handleImageError();
+                  }}
+                />
+              </>
             )}
             {error && (
-              <div style={{ textAlign: 'center', color: '#fff', maxWidth: '500px' }}>
-                <FileImage className="h-20 w-20 mx-auto mb-6" style={{ opacity: 0.4 }} />
-                <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '12px' }}>Cannot display image</h3>
-                <p style={{ fontSize: '14px', color: '#aaa', marginBottom: '24px', lineHeight: '1.6' }}>
-                  The image file could not be loaded in the viewer.
-                  <br />Please download it or open in a new tab to view.
+              <div style={{ textAlign: 'center', color: '#fff', maxWidth: '600px', padding: '40px' }}>
+                <FileImage className="h-24 w-24 mx-auto mb-8" style={{ opacity: 0.4 }} />
+                <h3 style={{ fontSize: '22px', fontWeight: 600, marginBottom: '16px' }}>Image Preview Unavailable</h3>
+                <p style={{ fontSize: '15px', color: '#ccc', marginBottom: '12px', lineHeight: '1.8' }}>
+                  This image cannot be displayed directly in the viewer due to browser security settings.
                 </p>
-                <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+                <p style={{ fontSize: '14px', color: '#888', marginBottom: '32px', lineHeight: '1.6' }}>
+                  Please download the image or open it in a new tab to view it.
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', alignItems: 'center' }}>
                   <a href={file.url} download target="_blank" rel="noopener noreferrer"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '14px 28px', borderRadius: '12px', background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', color: '#fff', textDecoration: 'none', fontSize: '15px', fontWeight: 600, cursor: 'pointer', boxShadow: '0 4px 12px rgba(99, 102, 241, 0.3)' }}>
-                    <Download className="h-5 w-5" />Download Image
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '12px', padding: '16px 40px', borderRadius: '14px', background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', color: '#fff', textDecoration: 'none', fontSize: '16px', fontWeight: 700, cursor: 'pointer', boxShadow: '0 6px 20px rgba(99, 102, 241, 0.4)', minWidth: '280px', justifyContent: 'center' }}>
+                    <Download className="h-6 w-6" />Download Image
                   </a>
                   <a href={file.url} target="_blank" rel="noopener noreferrer"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '14px 28px', borderRadius: '12px', border: '2px solid #6366f1', color: '#6366f1', textDecoration: 'none', fontSize: '15px', fontWeight: 600, cursor: 'pointer' }}>
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', padding: '14px 32px', borderRadius: '12px', border: '2px solid #6366f1', backgroundColor: 'transparent', color: '#6366f1', textDecoration: 'none', fontSize: '15px', fontWeight: 600, cursor: 'pointer', minWidth: '280px', justifyContent: 'center' }}>
                     <Eye className="h-5 w-5" />Open in New Tab
                   </a>
                 </div>
-                <p style={{ fontSize: '12px', color: '#666', marginTop: '16px' }}>
-                  File URL: {file.url.substring(0, 50)}...
-                </p>
+                <div style={{ marginTop: '24px', padding: '12px', background: 'rgba(99, 102, 241, 0.1)', borderRadius: '8px', border: '1px solid rgba(99, 102, 241, 0.3)' }}>
+                  <p style={{ fontSize: '11px', color: '#999', fontFamily: 'monospace', wordBreak: 'break-all' }}>
+                    File: {file.name}
+                  </p>
+                </div>
               </div>
             )}
-            <img 
-              src={file.url} 
-              alt={file.name}
-              crossOrigin="anonymous"
-              style={{ 
-                maxWidth: '95%', 
-                maxHeight: 'calc(100vh - 120px)', 
-                objectFit: 'contain', 
-                borderRadius: '8px',
-                display: error ? 'none' : 'block',
-                opacity: loading ? 0 : 1,
-                transition: 'opacity 0.3s'
-              }} 
-              data-testid="file-viewer-image"
-              onLoad={handleImageLoad}
-              onError={(e) => {
-                console.error('Image failed to load:', file.url, e);
-                handleImageError();
-              }}
-            />
           </div>
         )}
         
