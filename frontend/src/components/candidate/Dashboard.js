@@ -1624,8 +1624,11 @@ function VaultPage({ user }) {
     {viewingFile && <FileViewerOverlay file={viewingFile} onClose={() => setViewingFile(null)} />}
     
     {/* Skills Confirmation Dialog */}
-    <Dialog open={skillsDialog} onOpenChange={setSkillsDialog}>
-      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
+    <Dialog open={skillsDialog} onOpenChange={(open) => { 
+      setSkillsDialog(open); 
+      if (!open) { setParsedData(null); setNewSkills([]); setSelectedSkills([]); }
+    }}>
+      <DialogContent className="sm:max-w-[700px] max-h-[85vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-purple-500" />
@@ -1638,7 +1641,7 @@ function VaultPage({ user }) {
           </DialogDescription>
         </DialogHeader>
         
-        <div className="space-y-6">
+        <div className="flex-1 overflow-y-auto space-y-6 py-4">
           {/* Skills Selection */}
           {newSkills.length > 0 && (
             <div>
@@ -1789,43 +1792,47 @@ function VaultPage({ user }) {
           )}
         </div>
         
-        {newSkills.length > 0 && (
-          <div className="flex gap-3 pt-2">
-            <Button
-              onClick={() => {
-                setSelectedSkills([]);
-                setSkillsDialog(false);
-                setParsedData(null);
-                toast.info('No skills added');
-              }}
-              variant="outline"
-              className="flex-1"
-            >
-              Skip
-            </Button>
-            <Button
-              onClick={handleConfirmSkills}
-              disabled={selectedSkills.length === 0}
-              className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
-            >
-              Add {selectedSkills.length} Skill{selectedSkills.length !== 1 ? 's' : ''}
-            </Button>
-          </div>
-        )}
-        
-        {newSkills.length === 0 && (
-          <div className="flex justify-end pt-2">
-            <Button
-              onClick={() => {
-                setSkillsDialog(false);
-                setParsedData(null);
-              }}
-              className="bg-gradient-to-r from-purple-600 to-pink-600"
-            >
-              Close
-            </Button>
-          </div>
-        )}
+        {/* Always visible buttons at bottom */}
+        <div className="border-t pt-4 mt-auto flex-shrink-0">
+          {newSkills.length > 0 ? (
+            <div className="flex gap-3">
+              <Button
+                onClick={() => {
+                  setSelectedSkills([]);
+                  setSkillsDialog(false);
+                  setParsedData(null);
+                  toast.info('No skills added');
+                }}
+                variant="outline"
+                className="flex-1"
+                data-testid="skip-skills-btn"
+              >
+                Skip
+              </Button>
+              <Button
+                onClick={handleConfirmSkills}
+                disabled={selectedSkills.length === 0}
+                className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
+                data-testid="confirm-skills-btn"
+              >
+                Add {selectedSkills.length} Skill{selectedSkills.length !== 1 ? 's' : ''}
+              </Button>
+            </div>
+          ) : (
+            <div className="flex justify-end">
+              <Button
+                onClick={() => {
+                  setSkillsDialog(false);
+                  setParsedData(null);
+                }}
+                className="bg-gradient-to-r from-purple-600 to-pink-600"
+                data-testid="close-dialog-btn"
+              >
+                Close
+              </Button>
+            </div>
+          )}
+        </div>
       </DialogContent>
     </Dialog>
     </>
