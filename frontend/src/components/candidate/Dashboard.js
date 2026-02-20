@@ -232,6 +232,7 @@ function getFileInfo(item, email) {
   return {
     url: `${API_URL}/wallet/file/${email}/${item.file_id}`,
     name: item.file_name,
+    mime_type: item.mime_type,
     isVideo: item.is_video || ['mp4','mov','avi','webm','mkv','flv'].includes(ext),
     isImage: !item.is_video && ['jpg','jpeg','png','gif','webp','bmp'].includes(ext),
     isPDF: !item.is_video && ext === 'pdf',
