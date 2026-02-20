@@ -775,10 +775,10 @@ function CandidateSearch({ user }) {
                   )}
 
                   <div className="flex flex-wrap gap-1">
-                    {c.matching_skills && c.matching_skills.slice(0, 4).map(function(s, i) {
+                    {c.matching_skills && c.matching_skills.map(function(s, i) {
                       return <Badge key={i} className="text-xs bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300 border-green-200">{s}</Badge>;
                     })}
-                    {!c.matching_skills && c.skills && c.skills.slice(0, 4).map(function(s, i) {
+                    {!c.matching_skills && c.skills && c.skills.map(function(s, i) {
                       return <Badge key={i} variant="secondary" className="text-xs">{s}</Badge>;
                     })}
                   </div>
