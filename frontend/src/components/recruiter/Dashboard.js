@@ -495,6 +495,19 @@ function CandidateSearch({ user }) {
     }
   };
 
+  const handleJobSelect = function(jobId) {
+    setSelectedJobId(jobId);
+    if (jobId === 'custom') {
+      setJobDescription('');
+    } else {
+      const selectedJob = recruiterJobs.find(j => j.job_id === jobId);
+      if (selectedJob) {
+        const jdText = `Job Title: ${selectedJob.title}\n\nCompany: ${selectedJob.company_name || 'N/A'}\n\nLocation: ${selectedJob.location || 'N/A'}\n\nSalary: ${selectedJob.salary_range || 'N/A'}\n\nRequired Skills: ${(selectedJob.required_skills || []).join(', ')}\n\nCategory: ${selectedJob.talent_category}\n\nJob Description:\n${selectedJob.description}`;
+        setJobDescription(jdText);
+      }
+    }
+  };
+
   const handleJDMatch = async function() {
     if (!jobDescription.trim()) { toast.error('Please enter a job description'); return; }
     setJdLoading(true);
