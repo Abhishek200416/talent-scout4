@@ -258,34 +258,176 @@ export default function Settings({ user }) {
             <CardHeader>
               <CardTitle className="flex items-center space-x-2">
                 <Lock className="h-5 w-5" />
-                <span>Security</span>
+                <span>Security & Password</span>
               </CardTitle>
               <CardDescription>
-                Enhance your account security
+                Enhance your account security with password protection
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <Label htmlFor="2fa">Two-Factor Authentication</Label>
-                  <p className="text-sm text-muted-foreground">Add extra layer of security</p>
+            <CardContent className="space-y-6">
+              {/* Password Status */}
+              <div className="p-4 rounded-lg bg-muted/50 border">
+                <div className="flex items-center gap-3 mb-3">
+                  {hasPassword ? (
+                    <>
+                      <CheckCircle className="h-5 w-5 text-green-500" />
+                      <div>
+                        <Label className="text-sm font-medium">Password Protection Active</Label>
+                        <p className="text-xs text-muted-foreground">You can login with email and password</p>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <AlertCircle className="h-5 w-5 text-orange-500" />
+                      <div>
+                        <Label className="text-sm font-medium">No Password Set</Label>
+                        <p className="text-xs text-muted-foreground">Set a password for faster login</p>
+                      </div>
+                    </>
+                  )}
                 </div>
-                <Switch
-                  id="2fa"
-                  checked={settings.twoFactorAuth}
-                  onCheckedChange={(checked) =>
-                    setSettings({ ...settings, twoFactorAuth: checked })
-                  }
-                />
               </div>
+
               <hr />
-              <div className="space-y-2">
-                <Label>Change Password</Label>
-                <div className="flex space-x-2">
-                  <Input type="password" placeholder="New password" />
-                  <Button>Update</Button>
+
+              {/* Set/Change Password Form */}
+              <div className="space-y-4">
+                <Label className="text-sm font-semibold flex items-center gap-2">
+                  <Key className="h-4 w-4" />
+                  {hasPassword ? 'Change Password' : 'Set Password'}
+                </Label>
+                <div className="space-y-3">
+                  <div>
+                    <Label className="text-xs">New Password (min 6 characters)</Label>
+                    <Input
+                      type="password"
+                      placeholder="Enter new password"
+                      value={passwordForm.newPassword}
+                      onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
+                      data-testid="new-password-input"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs">Confirm Password</Label>
+                    <Input
+                      type="password"
+                      placeholder="Re-enter password"
+                      value={passwordForm.confirmPassword}
+                      onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
+                      data-testid="confirm-password-input"
+                    />
+                  </div>
+                  <Button
+                    onClick={handleSetPassword}
+                    disabled={settingPassword}
+                    className="w-full bg-gradient-to-r from-indigo-600 to-purple-600"
+                    data-testid="set-password-btn"
+                  >
+                    {settingPassword ? (
+                      <><Loader2 className="h-4 w-4 animate-spin mr-2" />Setting Password...</>
+                    ) : (
+                      <><Key className="h-4 w-4 mr-2" />{hasPassword ? 'Update Password' : 'Set Password'}</>
+                    )}
+                  </Button>
                 </div>
               </div>
+
+              <hr />
+
+              {/* Forgot Password */}
+              {hasPassword && (
+                <div className="space-y-4">
+                  <Label className="text-sm font-semibold flex items-center gap-2">
+                    <Shield className="h-4 w-4" />
+                    Forgot Password?
+                  </Label>
+                  <p className="text-xs text-muted-foreground">Reset your password via email verification</p>
+                  
+                  {!forgotPasswordMode ? (
+                    <div className="space-y-3">
+                      <Input
+                        type="email"
+                        placeholder="Enter your email"
+                        value={resetEmail}
+                        onChange={(e) => setResetEmail(e.target.value)}
+                        defaultValue={user.email}
+                        data-testid="reset-email-input"
+                      />
+                      <Button
+                        onClick={handleForgotPassword}
+                        disabled={sendingReset}
+                        variant="outline"
+                        className="w-full"
+                        data-testid="send-reset-code-btn"
+                      >
+                        {sendingReset ? (
+                          <><Loader2 className="h-4 w-4 animate-spin mr-2" />Sending Code...</>
+                        ) : (
+                          'Send Reset Code'
+                        )}
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="space-y-3 p-4 rounded-lg bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800">
+                      <p className="text-sm text-orange-800 dark:text-orange-200">Check your email for the 6-digit reset code</p>
+                      <Input
+                        type="text"
+                        placeholder="Enter 6-digit OTP"
+                        value={resetOtp}
+                        onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        maxLength={6}
+                        className="text-center text-lg tracking-widest"
+                        data-testid="reset-otp-input"
+                      />
+                      <div>
+                        <Label className="text-xs">New Password</Label>
+                        <Input
+                          type="password"
+                          placeholder="Enter new password"
+                          value={passwordForm.newPassword}
+                          onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
+                          data-testid="reset-new-password-input"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">Confirm Password</Label>
+                        <Input
+                          type="password"
+                          placeholder="Confirm new password"
+                          value={passwordForm.confirmPassword}
+                          onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
+                          data-testid="reset-confirm-password-input"
+                        />
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          onClick={handleResetPassword}
+                          disabled={resettingPassword}
+                          className="flex-1 bg-gradient-to-r from-orange-600 to-red-600"
+                          data-testid="reset-password-btn"
+                        >
+                          {resettingPassword ? (
+                            <><Loader2 className="h-4 w-4 animate-spin mr-2" />Resetting...</>
+                          ) : (
+                            'Reset Password'
+                          )}
+                        </Button>
+                        <Button
+                          onClick={() => {
+                            setForgotPasswordMode(false);
+                            setResetOtp('');
+                            setResetEmail('');
+                            setPasswordForm({ newPassword: '', confirmPassword: '' });
+                          }}
+                          variant="ghost"
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </CardContent>
           </Card>
 
