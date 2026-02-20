@@ -1,12 +1,12 @@
-import React, { useState } from 'react';
-import { Shield, Bell, Lock, Eye, Globe, Trash2, Download } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Shield, Bell, Lock, Eye, Globe, Trash2, Download, Key, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { Switch } from '../ui/switch';
 import { Label } from '../ui/label';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
-// Settings is now embedded in dashboard, no need for PageHeader
 import { toast } from 'sonner';
+import api from '../../utils/api';
 
 export default function Settings({ user }) {
   const [settings, setSettings] = useState({
@@ -18,9 +18,110 @@ export default function Settings({ user }) {
     analyticsTracking: true
   });
 
+  const [hasPassword, setHasPassword] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({
+    newPassword: '',
+    confirmPassword: ''
+  });
+  const [settingPassword, setSettingPassword] = useState(false);
+  const [forgotPasswordMode, setForgotPasswordMode] = useState(false);
+  const [resetOtp, setResetOtp] = useState('');
+  const [resetEmail, setResetEmail] = useState('');
+  const [sendingReset, setSendingReset] = useState(false);
+  const [resettingPassword, setResettingPassword] = useState(false);
+
+  useEffect(() => {
+    // Load settings from localStorage
+    const saved = localStorage.getItem(`settings_${user.email}`);
+    if (saved) {
+      setSettings(JSON.parse(saved));
+    }
+    // Check if user has password set
+    checkPasswordStatus();
+  }, [user.email]);
+
+  const checkPasswordStatus = async () => {
+    try {
+      const res = await api.checkPasswordSet(user.email);
+      setHasPassword(res.data.has_password);
+    } catch (err) {
+      console.error('Failed to check password status', err);
+    }
+  };
+
   const handleSave = () => {
     localStorage.setItem(`settings_${user.email}`, JSON.stringify(settings));
     toast.success('Settings saved successfully!');
+  };
+
+  const handleSetPassword = async () => {
+    if (passwordForm.newPassword.length < 6) {
+      toast.error('Password must be at least 6 characters');
+      return;
+    }
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      toast.error('Passwords do not match');
+      return;
+    }
+
+    setSettingPassword(true);
+    try {
+      await api.setPassword(user.email, passwordForm.newPassword);
+      toast.success(hasPassword ? 'Password updated successfully!' : 'Password set successfully! You can now login with password.');
+      setPasswordForm({ newPassword: '', confirmPassword: '' });
+      setHasPassword(true);
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Failed to set password');
+    } finally {
+      setSettingPassword(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    if (!resetEmail) {
+      toast.error('Please enter your email');
+      return;
+    }
+    setSendingReset(true);
+    try {
+      await api.forgotPassword(resetEmail);
+      toast.success('Reset code sent to your email!');
+      setForgotPasswordMode(true);
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Failed to send reset code');
+    } finally {
+      setSendingReset(false);
+    }
+  };
+
+  const handleResetPassword = async () => {
+    if (!resetOtp || resetOtp.length !== 6) {
+      toast.error('Please enter 6-digit OTP');
+      return;
+    }
+    if (passwordForm.newPassword.length < 6) {
+      toast.error('Password must be at least 6 characters');
+      return;
+    }
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      toast.error('Passwords do not match');
+      return;
+    }
+
+    setResettingPassword(true);
+    try {
+      await api.resetPassword(resetEmail, resetOtp, passwordForm.newPassword);
+      toast.success('Password reset successfully!');
+      setForgotPasswordMode(false);
+      setResetOtp('');
+      setResetEmail('');
+      setPasswordForm({ newPassword: '', confirmPassword: '' });
+      setHasPassword(true);
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Failed to reset password');
+    } finally {
+      setResettingPassword(false);
+    }
   };
 
   const handleExportData = () => {
