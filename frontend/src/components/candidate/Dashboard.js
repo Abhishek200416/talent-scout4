@@ -1614,7 +1614,7 @@ function VaultPage({ user }) {
                 onEditType={handleEditType}
                 onView={setViewingFile}
                 transcribing={transcribing}
-                parsing={parsing}
+                parsing={parsingItemId === item.file_id}
               />
             ))}
           </div>
