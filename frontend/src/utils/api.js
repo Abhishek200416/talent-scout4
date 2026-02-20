@@ -10,6 +10,13 @@ const api = {
   requestEmailChange: (oldEmail, newEmail) => axios.post(`${API_URL}/auth/request-email-change`, { old_email: oldEmail, new_email: newEmail }),
   verifyEmailChange: (oldEmail, otp) => axios.post(`${API_URL}/auth/verify-email-change`, { old_email: oldEmail, otp }),
   getUser: (email) => axios.get(`${API_URL}/auth/user/${email}`),
+  
+  // Password Auth
+  setPassword: (email, password) => axios.post(`${API_URL}/auth/set-password`, { email, password }),
+  loginWithPassword: (email, password) => axios.post(`${API_URL}/auth/login-password`, { email, password }),
+  forgotPassword: (email) => axios.post(`${API_URL}/auth/forgot-password`, { email }),
+  resetPassword: (email, otp, newPassword) => axios.post(`${API_URL}/auth/reset-password`, { email, otp, new_password: newPassword }),
+  checkPasswordSet: (email) => axios.get(`${API_URL}/auth/check-password/${email}`),
 
   // Candidate Profile
   createCandidateProfile: (data) => axios.post(`${API_URL}/candidate/profile`, data),
