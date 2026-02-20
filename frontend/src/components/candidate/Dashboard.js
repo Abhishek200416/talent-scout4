@@ -1432,7 +1432,8 @@ function VaultPage({ user }) {
   };
 
   const handleAIParse = async (item) => {
-    // Use the new AI vision endpoint that handles both text and image-based PDFs
+    // Track which specific item is being parsed
+    setParsingItemId(item.file_id);
     setParsing(true);
     toast.info('Starting AI analysis... This may take 20-30 seconds for image-based documents');
     try {
@@ -1462,6 +1463,7 @@ function VaultPage({ user }) {
       toast.error(err.response?.data?.detail || 'AI parsing failed');
     } finally {
       setParsing(false);
+      setParsingItemId(null);
     }
   };
 
