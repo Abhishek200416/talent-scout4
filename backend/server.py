@@ -1510,6 +1510,106 @@ async def get_eth_status():
     block = await get_eth_block_number()
     return {"network": "eth-mainnet", "current_block": block, "alchemy_connected": block != "unknown"}
 
+# ---- AI Parse Job Description Document ----
+@api_router.post("/ai/parse-job-document/{email}")
+async def parse_job_document(email: str, file: UploadFile = File(...)):
+    """Parse job description from uploaded document (PDF, DOC, image) and extract job details"""
+    if not AI_KEY:
+        raise HTTPException(status_code=500, detail="AI service not configured")
+    
+    # Check file size (max 20MB)
+    contents = await file.read()
+    if len(contents) > 20 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File too large. Maximum size is 20MB")
+    
+    # Save temp file
+    temp_file = Path(f"/tmp/job_doc_{uuid.uuid4().hex}.{file.filename.split('.')[-1]}")
+    temp_file.write_bytes(contents)
+    
+    try:
+        mime_type = file.content_type or "application/pdf"
+        
+        # Try text extraction first for DOC files
+        extracted_text = ""
+        if "word" in mime_type.lower() or file.filename.endswith(('.doc', '.docx')):
+            try:
+                import docx
+                doc = docx.Document(str(temp_file))
+                extracted_text = "\n".join([para.text for para in doc.paragraphs])
+            except:
+                pass
+        
+        # Use AI Vision for all formats
+        chat = LlmChat(
+            api_key=AI_KEY,
+            session_id=f"job_parse_{uuid.uuid4().hex[:8]}",
+            system_message="You are an expert HR AI. Extract job posting details from documents. Always respond with valid JSON only."
+        ).with_model("gemini", "gemini-2.5-flash")
+        
+        if extracted_text:
+            prompt = f"""Extract job posting details from this text. Return ONLY valid JSON:
+{{
+  "title": "Job Title",
+  "company_name": "Company Name",
+  "location": "City, State/Country",
+  "job_type": "Full-time|Part-time|Contract|Internship",
+  "salary_range": "Salary range if mentioned",
+  "talent_category": "Technical (IT/Engineering)|Business/Marketing|Creative/Design|Healthcare|Finance|Education|Other",
+  "required_skills": ["skill1", "skill2", "skill3"],
+  "description": "Full job description text",
+  "responsibilities": ["resp1", "resp2"],
+  "qualifications": ["qual1", "qual2"],
+  "experience_required": "2+ years|Entry Level|etc"
+}}
+
+Job text:
+{extracted_text[:8000]}"""
+            response = await chat.send_message(UserMessage(text=prompt))
+        else:
+            # Use vision for PDF/images
+            file_content = FileContentWithMimeType(
+                file_path=str(temp_file),
+                mime_type=mime_type
+            )
+            
+            prompt = """Extract job posting details from this document/image. Return ONLY valid JSON:
+{
+  "title": "Job Title",
+  "company_name": "Company Name",
+  "location": "City, State/Country",
+  "job_type": "Full-time|Part-time|Contract|Internship",
+  "salary_range": "Salary range if mentioned",
+  "talent_category": "Technical (IT/Engineering)|Business/Marketing|Creative/Design|Healthcare|Finance|Education|Other",
+  "required_skills": ["skill1", "skill2", "skill3"],
+  "description": "Full job description text",
+  "responsibilities": ["resp1", "resp2"],
+  "qualifications": ["qual1", "qual2"],
+  "experience_required": "2+ years|Entry Level|etc"
+}
+
+Extract all job details from this document."""
+            
+            response = await chat.send_message(UserMessage(text=prompt, file_contents=[file_content]))
+        
+        # Parse response
+        try:
+            clean = response.strip()
+            if clean.startswith("```"):
+                clean = clean.split("\n", 1)[1].rsplit("```", 1)[0]
+            job_data = json.loads(clean)
+        except json.JSONDecodeError:
+            job_data = {"error": "Could not parse job details", "raw_response": response}
+        
+        return {"message": "Job document parsed successfully", "job_data": job_data}
+        
+    except Exception as e:
+        logger.error(f"Job document parsing failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to parse job document: {str(e)}")
+    finally:
+        # Clean up temp file
+        if temp_file.exists():
+            temp_file.unlink()
+
 # ---- Recruiter Jobs ----
 @api_router.post("/recruiter/job")
 async def create_job(job: JobPosting):
