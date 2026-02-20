@@ -1334,18 +1334,12 @@ function VaultPage({ user }) {
   };
 
   const handleAIParse = async (item) => {
-    // Use extracted_text if available, otherwise use file metadata as context
-    const textToAnalyze = item.extracted_text || item.file_name;
-    if (!item.extracted_text) {
-      toast.warning('No text extracted from this file. It may be a scanned/image PDF. Analyzing available metadata…');
-    }
+    // Use the new AI vision endpoint that handles both text and image-based PDFs
     setParsing(true);
+    toast.info('Starting AI analysis... This may take 20-30 seconds for image-based PDFs');
     try {
-      await api.parseResume({
-        email: user.email,
-        resume_text: item.extracted_text || `File: ${item.file_name}, Type: ${item.item_type}, Size: ${item.file_size} bytes`
-      });
-      toast.success('AI analysis complete!');
+      const res = await api.parseFileWithVision(user.email, item.file_id);
+      toast.success(`AI analysis complete! ${res.data.skills_added || 0} new skills discovered`);
       fetchItems();
     } catch (err) {
       toast.error(err.response?.data?.detail || 'AI parsing failed');
