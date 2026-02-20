@@ -1007,10 +1007,10 @@ Resume text:
         logger.error(f"AI parsing failed: {e}")
         raise HTTPException(status_code=500, detail=f"AI parsing failed: {str(e)}")
 
-# ---- AI Parse File with Vision (for PDFs/Images) ----
+# ---- AI Parse File with Vision (for PDFs/Images/Docs) ----
 @api_router.post("/ai/parse-file/{email}/{file_id}")
 async def parse_file_with_vision(email: str, file_id: str):
-    """Enhanced AI Parse that uses vision for PDFs/images when text extraction fails"""
+    """Enhanced AI Parse that uses vision for PDFs/images/docs when text extraction fails"""
     if not AI_KEY:
         raise HTTPException(status_code=500, detail="AI service not configured")
     
@@ -1022,25 +1022,56 @@ async def parse_file_with_vision(email: str, file_id: str):
     if not file_path.exists():
         raise HTTPException(status_code=404, detail="File not found on disk")
     
+    # Check file size (max 20MB)
+    file_size = file_path.stat().st_size
+    if file_size > 20 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File too large. Maximum size is 20MB")
+    
     try:
         # Try text-based parsing first if we have extracted text
         extracted_text = item.get("extracted_text", "").strip()
+        mime_type = item.get("mime_type", "application/pdf")
+        
+        # Supported formats: PDF, PNG, JPG, JPEG, DOC, DOCX, images
+        supported_formats = [
+            "application/pdf",
+            "image/png", "image/jpeg", "image/jpg", "image/webp",
+            "application/msword",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        ]
+        
+        # For DOC/DOCX, try to extract text first using python-docx if available
+        if "word" in mime_type.lower():
+            try:
+                import docx
+                doc = docx.Document(str(file_path))
+                extracted_text = "\n".join([para.text for para in doc.paragraphs])
+            except ImportError:
+                logger.warning("python-docx not installed, will use AI vision for DOC files")
+            except Exception as e:
+                logger.warning(f"Failed to extract text from DOC: {e}")
         
         if not extracted_text:
-            # Use AI Vision for PDF/Image files
+            # Use AI Vision for all document types (PDF, images, scanned docs)
             chat = LlmChat(
                 api_key=AI_KEY,
                 session_id=f"file_parse_{uuid.uuid4().hex[:8]}",
-                system_message="You are an expert HR AI. Extract and parse resume/certificate data from images and documents. Always respond with valid JSON only."
+                system_message="You are an expert HR AI. Extract and parse resume/certificate/document data from images and documents. Always respond with valid JSON only."
             ).with_model("gemini", "gemini-2.5-flash")
+            
+            # For DOC/DOCX that don't have vision support, convert or use text extraction
+            if "word" in mime_type.lower():
+                # If we couldn't extract text, inform user
+                raise HTTPException(status_code=400, detail="Unable to process DOC file. Please convert to PDF or upload as image.")
             
             file_content = FileContentWithMimeType(
                 file_path=str(file_path),
-                mime_type=item.get("mime_type", "application/pdf")
+                mime_type=mime_type if mime_type in supported_formats else "application/pdf"
             )
             
-            prompt = """Analyze this document/image and extract ALL text and structured information. Return ONLY valid JSON:
+            prompt = """Analyze this document/image and extract ALL text and structured information. This could be a resume, certificate, job description, or any professional document. Return ONLY valid JSON:
 {
+  "document_type": "resume|certificate|job_description|other",
   "extracted_text": "Full text content from the document",
   "skills": ["skill1", "skill2"],
   "education": [{"degree": "", "institution": "", "year": ""}],
@@ -1061,11 +1092,12 @@ Extract everything you see in this document."""
             chat = LlmChat(
                 api_key=AI_KEY,
                 session_id=f"resume_{uuid.uuid4().hex[:8]}",
-                system_message="You are an expert HR AI. Parse resumes and extract structured data. Always respond with valid JSON only."
+                system_message="You are an expert HR AI. Parse resumes and documents. Always respond with valid JSON only."
             ).with_model("gemini", "gemini-2.5-flash")
             
-            prompt = f"""Analyze this resume/text and extract structured information. Return ONLY valid JSON:
+            prompt = f"""Analyze this document text and extract structured information. Return ONLY valid JSON:
 {{
+  "document_type": "resume|certificate|job_description|other",
   "extracted_text": "{extracted_text[:1000]}",
   "skills": ["skill1", "skill2"],
   "education": [{{"degree": "", "institution": "", "year": ""}}],
@@ -1078,7 +1110,7 @@ Extract everything you see in this document."""
   "areas_for_improvement": ["area1"]
 }}
 
-Resume text:
+Document text:
 {extracted_text[:5000]}"""
             
             response = await chat.send_message(UserMessage(text=prompt))
@@ -1102,37 +1134,74 @@ Resume text:
         talent_score = parsed.get("overall_talent_score", 50)
         ai_skills = parsed.get("skills", [])
         
-        # Merge AI-parsed skills with existing skills (no duplicates)
+        # Get existing skills but DON'T auto-merge - return them for user confirmation
         existing_profile = await db.candidate_profiles.find_one({"email": email})
         existing_skills = existing_profile.get("skills", []) if existing_profile else []
         
-        # Combine and deduplicate skills (case-insensitive)
-        all_skills = existing_skills + ai_skills
-        unique_skills = []
-        seen_lower = set()
-        for skill in all_skills:
-            skill_lower = skill.lower()
-            if skill_lower not in seen_lower:
-                unique_skills.append(skill)
-                seen_lower.add(skill_lower)
+        # Find only NEW skills (not already in profile)
+        new_skills = []
+        existing_skills_lower = [s.lower() for s in existing_skills]
+        for skill in ai_skills:
+            if skill.lower() not in existing_skills_lower:
+                new_skills.append(skill)
         
+        # Update profile with parsed data but NOT skills yet (wait for user confirmation)
         await db.candidate_profiles.update_one(
             {"email": email},
             {"$set": {
-                "ai_parsed": True, "parsed_data": parsed,
-                "skills": unique_skills, "talent_score": talent_score,
+                "ai_parsed": True, 
+                "parsed_data": parsed,
+                "talent_score": talent_score,
                 "updated_at": datetime.now(timezone.utc).isoformat()
             }},
             upsert=True
         )
         
         await create_notification(email, "profile_view", "AI File Analysis Complete",
-            f"Your file has been analyzed with AI vision. Talent Score: {talent_score}")
+            f"Your file has been analyzed. Found {len(new_skills)} new skills!")
         
-        return {"message": "File parsed successfully with AI vision", "parsed_data": parsed, "skills_added": len(ai_skills)}
+        return {
+            "message": "File parsed successfully with AI vision", 
+            "parsed_data": parsed, 
+            "new_skills": new_skills,
+            "existing_skills": existing_skills,
+            "total_skills_found": len(ai_skills)
+        }
     except Exception as e:
         logger.error(f"AI file parsing failed: {e}")
         raise HTTPException(status_code=500, detail=f"AI file parsing failed: {str(e)}")
+
+# ---- Confirm and Add Skills ----
+@api_router.post("/ai/confirm-skills/{email}")
+async def confirm_skills(email: str, request: dict):
+    """Add confirmed skills to user profile"""
+    skills_to_add = request.get("skills", [])
+    if not skills_to_add:
+        return {"message": "No skills to add"}
+    
+    existing_profile = await db.candidate_profiles.find_one({"email": email})
+    existing_skills = existing_profile.get("skills", []) if existing_profile else []
+    
+    # Merge and deduplicate
+    all_skills = existing_skills + skills_to_add
+    unique_skills = []
+    seen_lower = set()
+    for skill in all_skills:
+        skill_lower = skill.lower()
+        if skill_lower not in seen_lower:
+            unique_skills.append(skill)
+            seen_lower.add(skill_lower)
+    
+    await db.candidate_profiles.update_one(
+        {"email": email},
+        {"$set": {
+            "skills": unique_skills,
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }},
+        upsert=True
+    )
+    
+    return {"message": f"Added {len(skills_to_add)} skills to profile", "total_skills": len(unique_skills)}
 
 # ---- AI Profile Overview ----
 @api_router.post("/ai/overview/{email}")
