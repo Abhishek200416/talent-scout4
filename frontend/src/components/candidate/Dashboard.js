@@ -1377,6 +1377,10 @@ function VaultPage({ user }) {
     try {
       const res = await api.parseFileWithVision(user.email, item.file_id);
       const foundSkills = res.data.new_skills || [];
+      const fullParsedData = res.data.parsed_data || {};
+      
+      // Store parsed data for preview
+      setParsedData(fullParsedData);
       
       if (foundSkills.length > 0) {
         // Show skills confirmation dialog
@@ -1386,6 +1390,10 @@ function VaultPage({ user }) {
         toast.success(`AI analysis complete! Found ${foundSkills.length} new skills`);
       } else {
         toast.success('AI analysis complete! No new skills found (all skills already in your profile)');
+        // Still show dialog to display extracted content
+        setNewSkills([]);
+        setSelectedSkills([]);
+        setSkillsDialog(true);
       }
       
       fetchItems();
