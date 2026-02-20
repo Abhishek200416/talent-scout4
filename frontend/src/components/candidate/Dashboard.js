@@ -176,7 +176,7 @@ function FileViewerOverlay({ file, onClose }) {
         )}
         
         {isImage && (
-          <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>
+          <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', padding: '20px' }}>
             {!error && (
               <>
                 {loading && (
@@ -188,15 +188,15 @@ function FileViewerOverlay({ file, onClose }) {
                 <img 
                   src={file.url} 
                   alt={file.name}
-                  crossOrigin="use-credentials"
                   style={{ 
                     maxWidth: '95%', 
-                    maxHeight: 'calc(100vh - 120px)', 
+                    maxHeight: 'calc(100vh - 140px)', 
                     objectFit: 'contain', 
                     borderRadius: '8px',
                     display: 'block',
                     opacity: loading ? 0.3 : 1,
-                    transition: 'opacity 0.3s'
+                    transition: 'opacity 0.3s',
+                    backgroundColor: '#1a1a1a'
                   }} 
                   data-testid="file-viewer-image"
                   onLoad={handleImageLoad}
@@ -209,7 +209,7 @@ function FileViewerOverlay({ file, onClose }) {
             )}
             {error && (
               <div style={{ textAlign: 'center', color: '#fff', maxWidth: '600px', padding: '40px' }}>
-                <FileImage className="h-24 w-24 mx-auto mb-8" style={{ opacity: 0.4 }} />
+                <FileImage style={{ width: '96px', height: '96px', margin: '0 auto 32px', opacity: 0.4 }} />
                 <h3 style={{ fontSize: '22px', fontWeight: 600, marginBottom: '16px' }}>Image Preview Unavailable</h3>
                 <p style={{ fontSize: '15px', color: '#ccc', marginBottom: '12px', lineHeight: '1.8' }}>
                   This image cannot be displayed directly in the viewer due to browser security settings.
@@ -217,14 +217,58 @@ function FileViewerOverlay({ file, onClose }) {
                 <p style={{ fontSize: '14px', color: '#888', marginBottom: '32px', lineHeight: '1.6' }}>
                   Please download the image or open it in a new tab to view it.
                 </p>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', alignItems: 'center' }}>
-                  <a href={file.url} download target="_blank" rel="noopener noreferrer"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '12px', padding: '16px 40px', borderRadius: '14px', background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', color: '#fff', textDecoration: 'none', fontSize: '16px', fontWeight: 700, cursor: 'pointer', boxShadow: '0 6px 20px rgba(99, 102, 241, 0.4)', minWidth: '280px', justifyContent: 'center' }}>
-                    <Download className="h-6 w-6" />Download Image
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', alignItems: 'center', marginTop: '24px' }}>
+                  <a 
+                    href={file.url} 
+                    download 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    style={{ 
+                      display: 'inline-flex', 
+                      alignItems: 'center', 
+                      gap: '12px', 
+                      padding: '18px 48px', 
+                      borderRadius: '14px', 
+                      background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)', 
+                      color: '#ffffff', 
+                      textDecoration: 'none', 
+                      fontSize: '17px', 
+                      fontWeight: '700', 
+                      cursor: 'pointer', 
+                      boxShadow: '0 8px 24px rgba(99, 102, 241, 0.5)', 
+                      minWidth: '300px', 
+                      justifyContent: 'center',
+                      transition: 'transform 0.2s'
+                    }}
+                    data-testid="image-download-btn"
+                  >
+                    <Download style={{ width: '24px', height: '24px' }} />
+                    <span>Download Image</span>
                   </a>
-                  <a href={file.url} target="_blank" rel="noopener noreferrer"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', padding: '14px 32px', borderRadius: '12px', border: '2px solid #6366f1', backgroundColor: 'transparent', color: '#6366f1', textDecoration: 'none', fontSize: '15px', fontWeight: 600, cursor: 'pointer', minWidth: '280px', justifyContent: 'center' }}>
-                    <Eye className="h-5 w-5" />Open in New Tab
+                  <a 
+                    href={file.url} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    style={{ 
+                      display: 'inline-flex', 
+                      alignItems: 'center', 
+                      gap: '10px', 
+                      padding: '14px 40px', 
+                      borderRadius: '12px', 
+                      border: '2px solid #6366f1', 
+                      backgroundColor: 'transparent', 
+                      color: '#6366f1', 
+                      textDecoration: 'none', 
+                      fontSize: '15px', 
+                      fontWeight: '600', 
+                      cursor: 'pointer', 
+                      minWidth: '300px', 
+                      justifyContent: 'center'
+                    }}
+                    data-testid="image-open-tab-btn"
+                  >
+                    <Eye style={{ width: '20px', height: '20px' }} />
+                    <span>Open in New Tab</span>
                   </a>
                 </div>
                 <div style={{ marginTop: '24px', padding: '12px', background: 'rgba(99, 102, 241, 0.1)', borderRadius: '8px', border: '1px solid rgba(99, 102, 241, 0.3)' }}>
