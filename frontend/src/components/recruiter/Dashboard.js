@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import { Routes, Route, Link, useLocation } from 'react-router-dom';
 import {
@@ -7,7 +7,7 @@ import {
   Phone, MapPin, Globe, User, Star, GraduationCap,
   X, Award, FileText, Video, BarChart2, Sparkles, Home,
   Filter, Send, MessageSquare, Linkedin, Github, Image, ChevronRight,
-  Edit2, Lock, Timer, RefreshCw, Download
+  Edit2, Lock, Timer, RefreshCw, Download, Upload
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Card } from '../ui/card';
