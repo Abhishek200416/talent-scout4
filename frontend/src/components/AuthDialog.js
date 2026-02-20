@@ -234,7 +234,59 @@ export function AuthDialog({ open, onOpenChange, setUser }) {
                       className="mt-1"
                       data-testid="login-email-input"
                     />
+                    {checkingPassword && (
+                      <p className="text-xs text-muted-foreground mt-1">Checking login options...</p>
+                    )}
                   </div>
+
+                  {/* Login Method Selection - Show if user has password set */}
+                  {hasPassword && (
+                    <div className="p-3 rounded-lg bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-950/20 dark:to-purple-950/20 border border-indigo-200 dark:border-indigo-800">
+                      <Label className="text-xs font-semibold mb-2 block">Choose Login Method</Label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button
+                          type="button"
+                          variant={loginMethod === 'password' ? 'default' : 'outline'}
+                          onClick={() => setLoginMethod('password')}
+                          size="sm"
+                          className="text-xs"
+                          data-testid="login-method-password"
+                        >
+                          <Lock className="h-3 w-3 mr-1" />
+                          Password
+                        </Button>
+                        <Button
+                          type="button"
+                          variant={loginMethod === 'otp' ? 'default' : 'outline'}
+                          onClick={() => setLoginMethod('otp')}
+                          size="sm"
+                          className="text-xs"
+                          data-testid="login-method-otp"
+                        >
+                          <Mail className="h-3 w-3 mr-1" />
+                          OTP Email
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Password Input - Show only if password method selected */}
+                  {loginMethod === 'password' && hasPassword && (
+                    <div>
+                      <Label>Password</Label>
+                      <Input
+                        type="password"
+                        placeholder="Enter your password"
+                        value={formData.password}
+                        onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                        className="mt-1"
+                        data-testid="login-password-input"
+                      />
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Forgot password? Go to Settings after OTP login to reset.
+                      </p>
+                    </div>
+                  )}
 
                   <Button
                     onClick={handleLogin}
@@ -242,7 +294,11 @@ export function AuthDialog({ open, onOpenChange, setUser }) {
                     className="w-full"
                     data-testid="login-submit-btn"
                   >
-                    {loading ? 'Sending OTP...' : 'Send Login OTP'}
+                    {loading ? (
+                      loginMethod === 'password' ? 'Logging in...' : 'Sending OTP...'
+                    ) : (
+                      loginMethod === 'password' && hasPassword ? 'Login with Password' : 'Send Login OTP'
+                    )}
                   </Button>
 
                   <p className="text-xs text-center text-muted-foreground">
