@@ -118,10 +118,10 @@ function FileViewerOverlay({ file, onClose }) {
 
   if (!file) return null;
 
-  // Detect file type more accurately
-  const isVideo = file.mime_type?.startsWith('video/') || /\.(mp4|webm|mov|avi|mkv)$/i.test(file.name);
-  const isImage = file.mime_type?.startsWith('image/') || /\.(png|jpg|jpeg|gif|webp|bmp|svg)$/i.test(file.name);
-  const isPDF = file.mime_type === 'application/pdf' || file.name?.endsWith('.pdf');
+  // Support both old structure (file.isVideo, file.isImage) and new detection
+  const isVideo = file.isVideo || file.mime_type?.startsWith('video/') || /\.(mp4|webm|mov|avi|mkv)$/i.test(file.name);
+  const isImage = file.isImage || file.mime_type?.startsWith('image/') || /\.(png|jpg|jpeg|gif|webp|bmp|svg)$/i.test(file.name);
+  const isPDF = file.isPDF || file.mime_type === 'application/pdf' || file.name?.endsWith('.pdf');
   const isDoc = file.mime_type?.includes('word') || /\.(doc|docx)$/i.test(file.name);
 
   const overlay = (
@@ -163,7 +163,11 @@ function FileViewerOverlay({ file, onClose }) {
         {isImage && (
           <img src={file.url} alt={file.name}
             style={{ maxWidth: '95%', maxHeight: 'calc(100vh - 80px)', objectFit: 'contain', borderRadius: '8px' }} 
-            data-testid="file-viewer-image" />
+            data-testid="file-viewer-image"
+            onError={(e) => {
+              console.error('Image failed to load:', file.url);
+              e.target.style.display = 'none';
+            }} />
         )}
         {isPDF && (
           <div style={{ width: '100%', maxWidth: '900px', height: 'calc(100vh - 80px)', display: 'flex', flexDirection: 'column', borderRadius: '8px', overflow: 'hidden', background: '#fff' }}>
